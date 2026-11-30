@@ -77,3 +77,36 @@ Sin verificar y no usado: los foros de Reddit (no se pudieron abrir), las encues
 - **Sin fecha de recepción** el plazo no ha empezado: el pedido se cuenta como «expuesto, plazo sin iniciar».
 - **Exclusiones.** Chile: la herramienta marca los cuatro casos del art. 3° bis b), pero avisa que el reglamento que los detalla puede no estar dictado y que la exclusión debe informarse antes de la compra. España: casos del art. 103.
 - **Cero datos fuera del equipo:** ventas y clientes se guardan en `localStorage`; nada se envía.
+
+---
+
+# Corrida de continuación · 30-11-2026 (fase 2 de 2)
+
+Dos exploradores en paralelo (encabezados de exportación de Shopify y WooCommerce; estado del RDL 44/2026 y tendencias de la semana) y una lectura propia del texto literal del art. 106 bis en el BOE. Todas las fuentes se abrieron el 30-11-2026.
+
+| # | URL | Fecha de la fuente | Qué aporta |
+|---|---|---|---|
+| 16 | https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24702 | 25-11-2026 | Releído completo: texto literal del **art. 106 bis** (apartados 1 a 6). Etiqueta «desistir del contrato aquí», disponible todo el plazo; la declaración permite dar nombre, datos del contrato y el medio electrónico de la confirmación; segundo paso «confirmar desistimiento»; acuse en soporte duradero con contenido, fecha y hora; vale si se presentó antes de que venciera el plazo; no puede pedir más pasos ni datos que los necesarios. Entra en vigor «a los dos meses» de la publicación. Base del kit y de su lista de verificación. |
+| 17 | https://help.shopify.com/en/manual/fulfillment/managing-orders/exporting-orders | sin fecha | Lista oficial de las columnas del CSV de pedidos (Name, Email, Financial Status, Fulfilled at, Total, Created at, Lineitem name, Billing Name, Shipping Country, Canceled at…). Una fila por producto; las filas extra repiten «Name». **No hay fecha de entrega**: «Fulfilled at» es el despacho. |
+| 18 | https://raw.githubusercontent.com/woocommerce/woocommerce/trunk/plugins/woocommerce/src/Admin/API/Reports/Orders/Controller.php | rama trunk, sin versión | `get_export_columns()` del informe de pedidos de WooCommerce Analytics: Date, Order #, N. Revenue (formatted), Status, Customer, Customer type, Product(s), Items sold, Coupon(s), Net Sales, Attribution, Payment method. Sin fecha de envío ni de entrega. |
+| 19 | https://woocommerce.com/document/woocommerce-analytics/orders-report/ | sin fecha | Un pedido reembolsado aparece en dos filas en el informe descargado. Los títulos pueden traducirse según el idioma del sitio (por eso existe la opción «Otra planilla»). |
+| 20 | https://woocommerce.com/document/ordercustomer-csv-export/ | sin fecha | Plugin oficial de exportación: sus encabezados de CSV no se pudieron verificar (el ejemplo exige iniciar sesión). **No se construyó un importador específico para ese plugin.** |
+| 21 | https://www.infobae.com/espana/agencias/2026/11/24/asociaciones-piden-no-convalidar-decreto-de-credito-al-consumo-en-la-diputacion-permanente/ | 24-11-2026 | Asociaciones piden no convalidar el RDL 44/2026 por el tope de interés del crédito al consumo; si decae, decae entero, botón incluido. Se agregó el aviso en la interfaz. |
+| 22 | https://rigolco.com/noticias/espana-boton-desistir-contrato-tiendas-online-25-enero-2027/ | 25-11-2026 | Guía de un despacho: confirma que la convalidación está pendiente. Dice que WooCommerce trae una página de desistimiento desactivada por defecto (no verificado en la fuente de WooCommerce; la interfaz solo sugiere revisar la función de la plataforma). |
+| 23 | https://www.economia.gob.cl/2026/11/27/sernac-recuerda-derechos-ante-nuevo-evento-digital-de-ofertas-black-friday-2026.htm | 27-11-2026 (según la URL) | SERNAC: Black Friday del 27 al 30-11, retracto de 10 días desde la recepción; 537 reclamos en 2025. Las solicitudes de devolución llegan en diciembre: justo lo que resuelve la pestaña «Solicitudes». |
+| 24 | https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24701 | 25-11-2026 | RDL 43/2026: el plazo de Verifactu pasa a coincidir con el de la factura electrónica obligatoria (RD 238/2026). Actualiza la idea «Plazo Verifactu» de `PROPUESTAS.md`. |
+
+Sin verificar y no usado: el estado de la convalidación del RDL 44/2026 en congreso.es (no se encontró la votación), la noticia de una disolución de las Cortes (no se abrió la fuente), el formato de fecha y el separador decimal reales de los CSV de Shopify y WooCommerce (la importación acepta los formatos habituales y avisa fila por fila), y la página del SERNAC con reclamos históricos (rechazó la conexión).
+
+## Qué cambió en el plan
+- **Shopify no da la fecha de entrega.** La fase 1 tomaba «Fulfilled at» como recepción, y eso podía acortar el plazo. Se corrigió: ahora es la fecha de despacho; la recepción queda vacía o se **estima** con los días de tránsito que indique la tienda, marcada como estimada y con un aviso para confirmarla.
+- **WooCommerce Analytics no trae email ni fechas de envío**; se importan número, fecha, cliente, monto y productos, y se descuenta el reembolso que viene en la segunda fila.
+- **El RDL 44/2026 puede decaer.** El kit se mantiene (la obligación viene de la Directiva (UE) 2023/2673, art. 11 bis de la Directiva 2011/83, que España debe transponer igual), pero la interfaz avisa que la fecha podría cambiar.
+
+## Decisiones de la fase 2
+- **Una solicitud de desistimiento y el pedido se sincronizan**: la fecha de la solicitud es la `fechaRetracto` del pedido y el reembolso marca `reembolsado`, así la fase 1 (Plazos, Dinero en juego) sigue siendo la fuente de los cálculos. Los datos de la fase 1 con devolución anotada se convierten solos en solicitudes.
+- **«Antes de 45 días» / «antes de 14 días»** se muestra como «a más tardar el día 44 / 13»: el criterio prudente de la fase 1 (el día límite ya cuenta como vencido).
+- **España, retención:** si pasó el plazo del reembolso pero no llegó el producto ni la prueba de envío, la solicitud no se marca como vencida sino como «retención» (TRLGDCU, art. 107).
+- **Garantía:** la herramienta dice si la solicitud llegó dentro de la garantía legal y qué soluciones puede elegir el cliente; no calcula plazos de reparación porque no se leyeron en la fuente.
+- **Kit del botón sin servidor:** el bloque funciona solo; si la tienda da una dirección https propia, le envía la declaración en JSON; si no, ofrece un enlace de correo. Se dice en la interfaz que sin servidor no se puede garantizar la recepción ni enviar el acuse a la bandeja del cliente.
+- **Calendario .ics** con eventos de día completo (RFC 5545), líneas plegadas a 75 bytes y aviso la tarde anterior.

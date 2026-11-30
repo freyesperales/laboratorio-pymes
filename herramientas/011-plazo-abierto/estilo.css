@@ -132,3 +132,18 @@ td.etq code{white-space:nowrap}
 .alerta-grande{background:#fff6e0;border:1px solid #e6c46a;border-radius:10px;padding:12px;margin-top:12px}
 .form-ped{border:1px dashed var(--borde);border-radius:12px;padding:12px;margin-top:10px}
 textarea.texto{font-family:inherit;font-size:.9rem;min-height:260px;white-space:pre-wrap}
+/* 011 fase 2 */
+.t-esperando-producto,.t-por-reembolsar,.t-en-revision{color:var(--amb)}.t-fuera-de-plazo,.t-fuera-de-garantia,.t-sin-derecho{color:var(--suave)}
+.item.esperando-producto,.item.por-reembolsar,.item.en-revision{border-left-color:var(--amb)}.item.fuera-de-plazo,.item.fuera-de-garantia,.item.sin-derecho{border-left-color:var(--suave)}
+.pasos-caso{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.pasos-caso li{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
+.pasos-caso li::before{content:"○";flex:none;width:1.2em;color:var(--suave);font-weight:700}
+.pasos-caso li.hecho::before{content:"✓";color:var(--ok)}.pasos-caso li.vencido::before{content:"!";color:var(--mal)}
+.pasos-caso li.hecho span{color:var(--suave)}.pasos-caso li.vencido{color:var(--mal);font-weight:600}
+.pasos-caso small{display:block;color:var(--suave);font-weight:400}
+.mensajes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+iframe.vista{width:100%;min-height:340px;border:1px dashed var(--borde);border-radius:10px;background:#fff;margin-top:8px}
+.checklist{list-style:none;padding:0;margin:8px 0 0}.checklist li{padding:6px 0;border-bottom:1px solid var(--borde);font-size:.9rem}.checklist small{color:var(--suave)}
+.inf-cab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:end}
+.inf-recs li{margin-top:4px}
+@media print{body.imprimiendo .cont>*:not(main),body.imprimiendo main>section:not(#v-informe){display:none!important}body.imprimiendo #v-informe{display:block!important;border:0}body.imprimiendo .kpis{grid-template-columns:repeat(4,1fr)}}

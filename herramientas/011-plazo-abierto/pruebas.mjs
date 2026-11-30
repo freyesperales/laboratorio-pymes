@@ -169,7 +169,9 @@ t('mapear encabezados en español e inglés', () => {
   const m = P.mapearEncabezados(['N° pedido', 'Cliente', 'Fecha de compra', 'Fecha de entrega', 'Total']);
   assert.deepEqual(m, { fechaRecepcion: 3, fechaCompra: 2, numero: 0, cliente: 1, monto: 4 });
   const s = P.mapearEncabezados(['Name', 'Email', 'Created at', 'Fulfilled at', 'Total']);
-  assert.equal(s.numero, 0); assert.equal(s.cliente, 1); assert.equal(s.fechaCompra, 2); assert.equal(s.fechaRecepcion, 3); assert.equal(s.monto, 4);
+  // Fase 2: «Fulfilled at» es la fecha de despacho, no de recepción; tampoco se confunde con «Fulfillment Status»
+  assert.equal(s.numero, 0); assert.equal(s.cliente, 1); assert.equal(s.fechaCompra, 2); assert.equal(s.fechaRecepcion, undefined); assert.equal(s.monto, 4);
+  assert.equal(P.mapearEncabezados(['Pedido', 'Fecha', 'Estado de entrega', 'Fecha de entrega']).fechaRecepcion, 3);
 });
 t('importar ventas con errores por fila', () => {
   const r = P.importarVentas('pedido,cliente,fecha,entrega,total\n101,Ana,27/11/2026,30/11/2026,"$ 12.990"\n102,Luis,mañana,,5000\n103,Eva,2026-11-28,ayer,7.500');
@@ -231,4 +233,162 @@ t('ejemplo chileno y español calculan sin errores', () => {
   }
 });
 
-console.log(`\n${n} pruebas pasaron`);
+// =================== Fase 2 ===================
+const caso = (c = {}) => Object.assign(P.casoVacio('x', 'desistimiento', '2026-11-25'), c);
+t('caso de desistimiento en Chile: reembolso a más tardar el día 44', () => {
+  const p = ped({ id: 'x' });
+  const r = P.calcularCaso(caso(), p, CL, HOY);
+  assert.equal(r.dentroDePlazo, true); assert.equal(r.etapa, 'esperando-producto');
+  assert.equal(r.limite, '2027-01-08'); // 25-11 + 45 = 09-01 → último día 08-01
+  assert.deepEqual(r.pasos.map(s => s.codigo), ['acuse', 'producto', 'reembolso']);
+  assert.equal(r.proximo.codigo, 'acuse');
+  assert.ok(r.alertas.some(a => a.codigo === 'reembolso-pendiente'));
+});
+t('caso de desistimiento en España: el cliente devuelve en 14 días y se puede retener el reembolso', () => {
+  const p = ped({ id: 'x' });
+  const r = P.calcularCaso(caso({ fechaSolicitud: '2026-11-25' }), p, ES, '2026-12-15');
+  const prod = r.pasos.find(s => s.codigo === 'producto');
+  assert.equal(prod.fecha, '2026-12-08'); assert.equal(r.limite, '2026-12-08');
+  assert.ok(r.alertas.some(a => a.codigo === 'retencion')); assert.ok(!r.alertas.some(a => a.codigo === 'reembolso-vencido'));
+  const r2 = P.calcularCaso(caso({ fechaPruebaEnvio: '2026-11-28' }), p, ES, '2026-12-15');
+  assert.ok(r2.alertas.some(a => a.codigo === 'reembolso-vencido' && /doble/.test(a.texto))); assert.equal(r2.etapa, 'por-reembolsar');
+});
+t('caso cerrado con reembolso tardío avisa', () => {
+  const r = P.calcularCaso(caso({ fechaProductoRecibido: '2026-11-30', fechaReembolso: '2027-01-20' }), ped({ id: 'x' }), CL, '2027-01-21');
+  assert.equal(r.etapa, 'cerrado'); assert.ok(r.alertas.some(a => a.codigo === 'reembolso-tarde'));
+});
+t('caso fuera de plazo y sin derecho', () => {
+  const r = P.calcularCaso(caso({ fechaSolicitud: '2026-12-20' }), ped({ id: 'x' }), CL, '2026-12-20');
+  assert.equal(r.etapa, 'fuera-de-plazo'); assert.equal(r.dentroDePlazo, false);
+  const r2 = P.calcularCaso(caso(), ped({ id: 'x', canal: 'presencial' }), CL, HOY);
+  assert.equal(r2.etapa, 'sin-derecho');
+  assert.equal(P.calcularCaso(caso(), null, CL, HOY).alertas[0].codigo, 'sin-pedido');
+  assert.equal(P.calcularCaso(caso({ fechaSolicitud: 'ayer' }), ped(), CL, HOY).alertas[0].codigo, 'fecha-solicitud');
+});
+t('caso de garantía dentro y fuera del plazo legal', () => {
+  const g = P.casoVacio('x', 'garantia', '2027-05-01');
+  const r = P.calcularCaso(g, ped({ id: 'x' }), CL, '2027-05-02');
+  assert.equal(r.dentroDePlazo, true); assert.equal(r.limite, '2027-05-24'); assert.equal(r.etapa, 'en-revision');
+  assert.ok(r.alertas.some(a => a.codigo === 'remedios' && /20 y 21/.test(a.cita)));
+  const fuera = P.calcularCaso(Object.assign({}, g, { fechaSolicitud: '2027-06-01' }), ped({ id: 'x' }), CL, '2027-06-02');
+  assert.equal(fuera.etapa, 'fuera-de-garantia');
+  const es = P.calcularCaso(Object.assign({}, g, { fechaSolicitud: '2028-06-01', remedio: 'cambio' }), ped({ id: 'x' }), ES, '2028-06-02');
+  assert.equal(es.dentroDePlazo, true); assert.ok(es.alertas.some(a => a.codigo === 'remedio-pais'));
+  const sinRecep = P.calcularCaso(g, ped({ id: 'x', fechaRecepcion: '' }), CL, HOY);
+  assert.equal(sinRecep.dentroDePlazo, null); assert.ok(sinRecep.alertas.some(a => a.codigo === 'garantia-sin-inicio'));
+});
+t('aplicarCaso sincroniza el pedido con la solicitud', () => {
+  const p = ped(); P.aplicarCaso(caso({ fechaReembolso: '2026-11-30' }), p);
+  assert.equal(p.fechaRetracto, '2026-11-25'); assert.equal(p.reembolsado, true);
+  const p2 = ped(); P.aplicarCaso(P.casoVacio('x', 'garantia', '2026-11-25'), p2); assert.equal(p2.fechaRetracto, '');
+});
+t('mensajes al cliente por caso', () => {
+  const p = ped({ id: 'x', cliente: 'Ana', numero: '55' }), t2 = Object.assign({}, CL, { direccion: 'Calle 1' });
+  assert.match(P.mensajeCaso('acuse', caso(), p, t2, HOY), /Hola Ana.*25-11-2026.*retracto.*N° 55.*08-01-2027/);
+  assert.match(P.mensajeCaso('devolver', caso(), p, t2, HOY), /Calle 1/);
+  assert.match(P.mensajeCaso('acuse', caso(), p, ES, HOY), /desistimiento.*mismo medio de pago/);
+  assert.match(P.mensajeCaso('solucion', P.casoVacio('x', 'garantia', HOY), p, Object.assign({}, CL), HOY), /\[solución\]/);
+  assert.match(P.mensajeCaso('solucion', Object.assign(P.casoVacio('x', 'garantia', HOY), { remedio: 'cambio' }), p, CL, HOY), /cambio del producto/);
+});
+
+// Importadores
+const SHOP = 'Name,Email,Financial Status,Paid at,Fulfillment Status,Fulfilled at,Currency,Total,Created at,Lineitem name,Billing Name,Shipping Country,Canceled at\n' +
+  '#1001,a@x.cl,paid,2026-11-27 10:00:00 -0300,fulfilled,2026-11-28 09:00:00 -0300,CLP,25990,2026-11-27 10:00:00 -0300,Polera,Ana Pérez,CL,\n' +
+  '#1001,a@x.cl,,,,,,,2026-11-27 10:00:00 -0300,Gorro,,,\n' +
+  '#1002,b@x.cl,paid,,unfulfilled,,CLP,9990,2026-11-28 11:00:00 -0300,Taza,Luis Soto,CL,\n' +
+  '#1003,c@x.cl,voided,,,,CLP,5000,2026-11-28 12:00:00 -0300,Taza,Eva,CL,2026-11-28 13:00:00 -0300\n' +
+  '#1003,c@x.cl,,,,,,,2026-11-28 12:00:00 -0300,Gorro,,,\n';
+t('detecta Shopify y WooCommerce por sus encabezados reales', () => {
+  assert.equal(P.detectarPlataforma(P.leerCSV(SHOP).filas[0]), 'shopify');
+  assert.equal(P.detectarPlataforma(['Date', 'Order #', 'N. Revenue (formatted)', 'Status', 'Customer', 'Customer type', 'Product(s)', 'Items sold', 'Coupon(s)', 'Net Sales', 'Attribution', 'Payment method']), 'woocommerce');
+  assert.equal(P.detectarPlataforma(['pedido', 'fecha', 'total']), 'generico');
+});
+t('importar Shopify: un pedido por número, sin cancelados, despacho no es recepción', () => {
+  const r = P.importarVentas(SHOP);
+  assert.equal(r.plataforma, 'shopify'); assert.equal(r.pedidos.length, 2); assert.equal(r.omitidos, 1);
+  const a = r.pedidos[0];
+  assert.equal(a.numero, '1001'); assert.equal(a.cliente, 'Ana Pérez'); assert.equal(a.monto, 25990); assert.equal(a.fechaCompra, '2026-11-27');
+  assert.equal(a.fechaEnvio, '2026-11-28'); assert.equal(a.fechaRecepcion, ''); assert.match(a.notas, /Polera · Gorro/);
+  assert.ok(r.errores.some(e => /Fulfilled at/.test(e.texto))); assert.ok(r.errores.some(e => /cancelado/.test(e.texto)));
+});
+t('importar Shopify con días de tránsito estima la recepción y lo avisa', () => {
+  const r = P.importarVentas(SHOP, { diasTransito: 3 });
+  assert.equal(r.pedidos[0].fechaRecepcion, '2026-12-01'); assert.equal(r.pedidos[0].recepcionEstimada, true); assert.equal(r.estimadas, 1);
+  assert.equal(r.pedidos[1].fechaRecepcion, '');
+  const c = P.calcularPedido(r.pedidos[0], CL, '2026-12-01');
+  assert.ok(c.alertas.some(x => x.codigo === 'recepcion-estimada')); assert.equal(c.retracto.fin, '2026-12-11');
+});
+t('importar WooCommerce Analytics: reembolso en segunda fila se descuenta', () => {
+  const W = 'Date,Order #,N. Revenue (formatted),Status,Customer,Customer type,Product(s),Items sold,Coupon(s),Net Sales,Attribution,Payment method\n' +
+    '2026-11-27,501,"€45.00",Completed,Marta Ruiz,new,Bolso,1,,45,Direct,Tarjeta\n' +
+    '2026-11-28,501,"-€45.00",Refunded,Marta Ruiz,new,Bolso,-1,,-45,Direct,Tarjeta\n' +
+    '2026-11-28,502,"€19.90",Processing,Pablo Gil,returning,Cartera,1,,19.9,Direct,Bizum\n' +
+    '2026-11-29,503,"€10.00",Failed,Ana,new,Llavero,1,,10,Direct,Tarjeta\n';
+  const r = P.importarVentas(W);
+  assert.equal(r.plataforma, 'woocommerce'); assert.equal(r.pedidos.length, 2); assert.equal(r.omitidos, 1);
+  assert.equal(r.pedidos[0].monto, 0); assert.equal(r.pedidos[1].monto, 19.9); assert.equal(r.pedidos[1].cliente, 'Pablo Gil');
+  assert.ok(r.errores.some(e => /no exporta la fecha de envío/.test(e.texto)));
+  assert.equal(P.importarVentas(W, { plataforma: 'generico' }).plataforma, 'generico');
+});
+
+// Kit 106 bis
+t('acuse de desistimiento con contenido, fecha y hora', () => {
+  const a = P.acuseDesistimiento({ nombre: 'Ana', pedido: '501', contacto: 'ana@x.es' }, Object.assign({}, ES, { nombre: 'Taller', id: 'B1' }), '30-11-2026 a las 16:05:09');
+  assert.match(a, /ACUSE DE RECIBO/); assert.match(a, /Taller \(B1\)/); assert.match(a, /30-11-2026 a las 16:05:09/); assert.match(a, /Nombre: Ana/); assert.match(a, /106 bis/);
+  assert.equal(P.fechaHoraLegible(new Date(2026, 10, 30, 9, 5, 7)), '30-11-2026 a las 09:05:07');
+});
+t('kit 106 bis: etiquetas legales, solo tres datos y escapado seguro', () => {
+  const k = P.kit106bis(Object.assign({}, ES, { nombre: '</script><img src=x onerror=alert(1)>', correo: 'pedidos@taller.es' }), { color: 'red;background:url(x)', endpoint: 'javascript:alert(1)' });
+  assert.match(k, /Desistir del contrato aquí/); assert.match(k, /Confirmar desistimiento/);
+  assert.equal((k.match(/<input /g) || []).length, 3);
+  assert.ok(!/<\/script><img/.test(k)); assert.match(k, /#0f5c4a/); assert.ok(!/javascript:alert/.test(k));
+  assert.match(k, /mailto:/); assert.equal((k.match(/<script>/g) || []).length, 1);
+  const k2 = P.kit106bis(ES, { endpoint: 'https://mi-tienda.es/desistimiento' }); assert.match(k2, /https:\/\/mi-tienda\.es\/desistimiento/); assert.ok(!/id="pa106-mail"/.test(k2));
+  assert.equal(P.CHECK_106BIS.length, 7);
+});
+
+// Calendario e informe
+t('calendario .ics válido: plazos abiertos, reembolsos y vigencia del 106 bis', () => {
+  const p1 = ped({ id: 'a', numero: '1', cliente: 'Ana, la del 3B' }), p2 = ped({ id: 'b', numero: '2' });
+  const est = { tienda: ES, pedidos: [p1, p2], casos: [P.casoVacio('b', 'desistimiento', '2026-11-26')] };
+  P.aplicarCaso(est.casos[0], p2);
+  const ics = P.generarICS(est, HOY, '2026-11-27T12:00:00.000Z');
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/); assert.match(ics, /END:VCALENDAR\r\n$/);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 4);
+  assert.match(ics, /DTSTART;VALUE=DATE:20261208/); // 24-11 + 14 = 08-12 (martes)
+  assert.match(ics, /Ana\\, la del 3B/); assert.match(ics, /DTSTAMP:20261127T120000Z/); assert.match(ics, /DTSTART;VALUE=DATE:20270125/);
+  assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
+  const ev = P.eventosCalendario(est, HOY); assert.deepEqual(ev.map(e => e.fecha), ev.map(e => e.fecha).slice().sort());
+});
+t('informe mensual: ventas, tasa de devolución, reembolsos y recomendaciones', () => {
+  const ej = P.ejemplo(HOY, 'CL');
+  ej.casos.forEach(k => P.aplicarCaso(k, ej.pedidos.find(p => p.id === k.pedidoId)));
+  const inf = P.informeMensual(ej, '2026-11', HOY);
+  assert.ok(inf.ventas.n >= 8); assert.ok(inf.ventas.monto > 0);
+  assert.equal(inf.solicitudes.desistimiento, 1); assert.equal(inf.solicitudes.garantia, 1);
+  assert.equal(inf.reembolsos.pendientes, 1); assert.equal(inf.devueltas.n, 1);
+  assert.ok(inf.tasa > 0 && inf.tasa < 1); assert.ok(inf.recomendaciones.length >= 1);
+  assert.equal(P.nombreMes('2026-11'), 'noviembre de 2026');
+  const vacio = P.informeMensual({ tienda: CL, pedidos: [], casos: [] }, '2026-10', HOY);
+  assert.equal(vacio.ventas.n, 0); assert.equal(vacio.tasa, 0); assert.deepEqual(vacio.recomendaciones, ['Sin alertas este mes.']);
+});
+t('respaldo v2 guarda solicitudes y descarta las huérfanas; v1 sigue funcionando', () => {
+  const ej = P.ejemplo(HOY, 'ES');
+  ej.casos.push(P.casoVacio('no-existe', 'garantia', HOY));
+  const r = P.leerRespaldo(P.respaldo(ej));
+  assert.equal(r.casos.length, 2); assert.equal(r.casos[1].tipo, 'garantia');
+  const v1 = P.leerRespaldo(JSON.stringify({ app: 'plazo-abierto', version: 1, tienda: CL, pedidos: [ped()] }));
+  assert.deepEqual(v1.casos, []);
+});
+t('ejemplos con solicitudes calculan sin errores', () => {
+  for (const pais of ['CL', 'ES']) {
+    const ej = P.ejemplo(HOY, pais);
+    assert.equal(ej.casos.length, 2);
+    for (const k of ej.casos) {
+      const c = P.calcularCaso(k, ej.pedidos.find(p => p.id === k.pedidoId), ej.tienda, HOY);
+      assert.ok(!c.alertas.some(a => a.nivel === 'error'), pais + ' ' + k.tipo); assert.ok(c.pasos.length >= 2);
+    }
+  }
+});
+
+console.log(`\n${n} pruebas pasaron (fase 1 y fase 2)`);

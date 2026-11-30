@@ -123,7 +123,7 @@
     return { pais: 'CL', nombre: '', id: '', correo: '', direccion: '', web: '', confirmacion: true, informa: true, costoDevolucion: 'cliente', diasExtra: 0 };
   }
   function pedidoVacio(hoy) {
-    return { id: 'p' + Math.random().toString(36).slice(2, 9), numero: '', cliente: '', fechaCompra: hoy || '', fechaRecepcion: '', monto: '', canal: 'distancia', tipo: 'bien', exclusion: '', segundaMano: false, garantiaMeses: '', paso: '', fechaRetracto: '', reembolsado: false, notas: '' };
+    return { id: 'p' + Math.random().toString(36).slice(2, 9), numero: '', cliente: '', fechaCompra: hoy || '', fechaRecepcion: '', monto: '', canal: 'distancia', tipo: 'bien', exclusion: '', segundaMano: false, garantiaMeses: '', paso: '', fechaRetracto: '', reembolsado: false, notas: '', fechaEnvio: '', recepcionEstimada: false };
   }
 
   // paso cumplido: en Chile, la confirmación escrita con copia del contrato (art. 12 A); en España, informar del derecho y entregar el formulario (art. 97.1.j)
@@ -144,6 +144,7 @@
     if (!compraOk) A.push(alerta('error', 'fecha-compra', 'Falta la fecha de compra o no es una fecha válida (usa día, mes y año).'));
     if (p.fechaRecepcion && !recepOk) A.push(alerta('error', 'fecha-recepcion', 'La fecha de recepción no es una fecha válida.'));
     if (compraOk && recepOk && p.fechaRecepcion < p.fechaCompra) A.push(alerta('error', 'recepcion-antes', 'La fecha de recepción es anterior a la de compra. Revisa ambas.'));
+    if (p.recepcionEstimada && recepOk) A.push(alerta('aviso', 'recepcion-estimada', 'La fecha de recepción es una estimación (despacho más días de tránsito). Confírmala: si el cliente lo recibió después, el plazo real termina más tarde.'));
     if (r.monto == null) A.push(alerta('aviso', 'monto', 'Falta el monto: el pedido no suma en «Dinero en juego».'));
     else if (r.monto < 0) A.push(alerta('error', 'monto-negativo', 'El monto es negativo.'));
     var errorFechas = A.some(function (a) { return a.nivel === 'error' && a.codigo.indexOf('fecha') === 0 || a.codigo === 'recepcion-antes'; });
@@ -311,7 +312,7 @@
   }
   function sinTildes(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
   var COLUMNAS = [
-    ['fechaRecepcion', /(recep|entreg|recib|deliver|fulfill)/],
+    ['fechaRecepcion', /^(?!.*(status|estado)).*(recep|entreg|recib|deliver)/],
     ['fechaRetracto', /(retracto|desisti|devolucion pedida|return requested)/],
     ['fechaCompra', /(fecha|date|created|paid at|creado|pagado)/],
     ['numero', /^(n|no|nro|num|numero|#)$|pedido|orden|order|^name$|^id$|folio/],
@@ -325,6 +326,7 @@
     COLUMNAS.forEach(function (par) {
       for (var i = 0; i < enc.length; i++) {
         if (usado[i]) continue;
+        if (/^fecha/.test(par[0]) && /(status|estado)/.test(sinTildes(enc[i]))) continue;
         if (par[1].test(sinTildes(enc[i]))) { mapa[par[0]] = i; usado[i] = true; break; }
       }
     });
@@ -332,9 +334,71 @@
   }
   function leerTipo(v) { var s = sinTildes(v); if (/serv/.test(s)) return 'servicio'; if (/digit|descarga/.test(s)) return 'digital'; return 'bien'; }
   function leerCanal(v) { var s = sinTildes(v); if (/sin acceso/.test(s)) return 'presencial-sin-acceso'; if (/presencial|tienda fisica|local|pos/.test(s)) return 'presencial'; return 'distancia'; }
-  function importarVentas(texto) {
-    var csv = leerCSV(texto), res = { pedidos: [], errores: [], mapa: {}, separador: csv.separador };
+  // ---------- Fase 2: importadores con los encabezados reales de cada plataforma ----------
+  // Shopify: help.shopify.com/en/manual/fulfillment/managing-orders/exporting-orders (leída el 30-11-2026).
+  // WooCommerce Analytics > Pedidos > Descargar: get_export_columns() en src/Admin/API/Reports/Orders/Controller.php (rama trunk, leída el 30-11-2026).
+  function indice(enc, nombre) { for (var i = 0; i < enc.length; i++) if (String(enc[i]).trim().toLowerCase() === nombre.toLowerCase()) return i; return -1; }
+  function detectarPlataforma(enc) {
+    var tiene = function (n) { return indice(enc, n) > -1; };
+    if (tiene('Name') && tiene('Created at') && tiene('Lineitem name')) return 'shopify';
+    if (tiene('Order #') && tiene('Date') && (tiene('N. Revenue (formatted)') || tiene('Net Sales'))) return 'woocommerce';
+    return 'generico';
+  }
+  var PLATAFORMAS = { shopify: 'Shopify', woocommerce: 'WooCommerce (Analytics › Pedidos)', generico: 'planilla genérica' };
+  function importarPlataforma(csv, plataforma, opciones) {
+    var o = opciones || {}, enc = csv.filas[0], res = { pedidos: [], errores: [], omitidos: 0, plataforma: plataforma, mapa: {}, estimadas: 0 };
+    var transito = Math.max(0, Math.min(60, Math.round(num(o.diasTransito) || 0)));
+    var col = plataforma === 'shopify'
+      ? { numero: 'Name', correo: 'Email', cliente: 'Billing Name', cliente2: 'Shipping Name', fechaCompra: 'Created at', fechaEnvio: 'Fulfilled at', monto: 'Total', estado: 'Financial Status', cancelado: 'Canceled at', pais: 'Shipping Country', producto: 'Lineitem name', moneda: 'Currency' }
+      : { numero: 'Order #', cliente: 'Customer', fechaCompra: 'Date', monto: 'N. Revenue (formatted)', monto2: 'Net Sales', estado: 'Status', producto: 'Product(s)' };
+    Object.keys(col).forEach(function (k) { var i = indice(enc, col[k]); if (i > -1) res.mapa[k] = i; });
+    var vistos = {};
+    for (var i = 1; i < csv.filas.length; i++) {
+      var f = csv.filas[i], g = function (k) { return res.mapa[k] != null ? String(f[res.mapa[k]] == null ? '' : f[res.mapa[k]]).trim() : ''; };
+      var numero = g('numero');
+      if (!numero) { res.errores.push({ fila: i + 1, texto: 'Fila ' + (i + 1) + ': sin número de pedido. Se omitió.' }); continue; }
+      if (vistos[numero] === -1) continue;
+      if (vistos[numero] != null) { // filas extra de un mismo pedido: una por producto (Shopify) o el reembolso (WooCommerce)
+        var prev = res.pedidos[vistos[numero]], prod = g('producto');
+        if (prod && prev.notas.indexOf(prod) === -1) prev.notas = (prev.notas ? prev.notas + ' · ' : '') + prod;
+        if (plataforma === 'woocommerce') { var m2 = num(g('monto') || g('monto2')); if (m2 != null && num(prev.monto) != null) prev.monto = Math.round((num(prev.monto) + m2) * 100) / 100; }
+        continue;
+      }
+      var est_ = sinTildes(g('estado'));
+      if (g('cancelado') || /^(voided|cancel|fail|anulad|fallid)/.test(est_)) { res.omitidos++; vistos[numero] = -1; res.pedidos.push(null); continue; }
+      var p = pedidoVacio();
+      p.numero = numero.replace(/^#/, '');
+      p.cliente = g('cliente') || g('cliente2') || g('correo');
+      var fc = leerFecha(g('fechaCompra'));
+      if (!fc) { res.errores.push({ fila: i + 1, texto: 'Fila ' + (i + 1) + ': la fecha «' + g('fechaCompra') + '» no se entiende. Se omitió.' }); continue; }
+      p.fechaCompra = fc;
+      var m = num(g('monto')); if (m == null) m = num(g('monto2'));
+      p.monto = m == null ? '' : m;
+      var notas = [];
+      if (g('pais')) notas.push('Envío a ' + g('pais'));
+      if (/refund|reembols/.test(est_)) notas.push('La plataforma lo marca como reembolsado');
+      if (g('producto')) notas.push(g('producto'));
+      var fe = leerFecha(g('fechaEnvio'));
+      if (fe) {
+        p.fechaEnvio = fe;
+        if (transito) { p.fechaRecepcion = sumar(fe, transito); p.recepcionEstimada = true; res.estimadas++; }
+      }
+      p.notas = notas.join(' · ');
+      vistos[numero] = res.pedidos.length;
+      res.pedidos.push(p);
+    }
+    res.pedidos = res.pedidos.filter(Boolean);
+    if (res.omitidos) res.errores.push({ fila: 0, texto: res.omitidos + (res.omitidos === 1 ? ' pedido cancelado o anulado no se importó.' : ' pedidos cancelados o anulados no se importaron.') });
+    if (plataforma === 'woocommerce') res.errores.push({ fila: 0, texto: 'WooCommerce no exporta la fecha de envío ni de entrega: los pedidos quedan «sin recibir» hasta que anotes cuándo llegaron.' });
+    else if (!transito && res.pedidos.some(function (x) { return x.fechaEnvio; })) res.errores.push({ fila: 0, texto: 'Shopify exporta cuándo despachaste («Fulfilled at»), no cuándo llegó. Anota la recepción o indica los días de tránsito para estimarla.' });
+    return res;
+  }
+
+  function importarVentas(texto, opciones) {
+    var csv = leerCSV(texto), res = { pedidos: [], errores: [], mapa: {}, separador: csv.separador, plataforma: 'generico' };
     if (csv.filas.length < 2) { res.errores.push({ fila: 0, texto: 'El archivo necesita una fila de encabezados y al menos una venta.' }); return res; }
+    var plat = (opciones && opciones.plataforma && opciones.plataforma !== 'auto') ? opciones.plataforma : detectarPlataforma(csv.filas[0]);
+    if (plat === 'shopify' || plat === 'woocommerce') { var rp = importarPlataforma(csv, plat, opciones); rp.separador = csv.separador; return rp; }
     var enc = csv.filas[0], mapa = mapearEncabezados(enc);
     res.mapa = mapa;
     if (mapa.fechaCompra == null) { res.errores.push({ fila: 1, texto: 'No encontré la columna de fecha de compra (por ejemplo «fecha», «fecha de compra» o «created at»).' }); return res; }
@@ -375,7 +439,7 @@
     });
     return out.join('\r\n');
   }
-  function respaldo(estado) { return JSON.stringify({ app: 'plazo-abierto', version: 1, exportado: new Date().toISOString(), tienda: estado.tienda, pedidos: estado.pedidos }, null, 2); }
+  function respaldo(estado) { return JSON.stringify({ app: 'plazo-abierto', version: 2, exportado: new Date().toISOString(), tienda: estado.tienda, pedidos: estado.pedidos, casos: estado.casos || [] }, null, 2); }
   function leerRespaldo(texto) {
     var d;
     try { d = JSON.parse(texto); } catch (e) { throw new Error('El archivo no es un JSON válido.'); }
@@ -383,7 +447,9 @@
     var t = Object.assign(tiendaVacia(), d.tienda || {});
     if (!LEY[t.pais]) t.pais = 'CL';
     var pedidos = d.pedidos.filter(function (p) { return p && typeof p === 'object'; }).map(function (p) { return Object.assign(pedidoVacio(), p); });
-    return { tienda: t, pedidos: pedidos };
+    var ids = {}; pedidos.forEach(function (p) { ids[p.id] = true; });
+    var casos = (Array.isArray(d.casos) ? d.casos : []).filter(function (c) { return c && typeof c === 'object' && ids[c.pedidoId]; }).map(function (c) { return Object.assign(casoVacio(), c, { tipo: c.tipo === 'garantia' ? 'garantia' : 'desistimiento' }); });
+    return { tienda: t, pedidos: pedidos, casos: casos };
   }
 
   // ---------- Textos para la tienda ----------
@@ -466,16 +532,280 @@
       p.tipo = x[5]; p.canal = x[6]; p.exclusion = x[7]; p.paso = x[8]; p.fechaRetracto = x[9] === '' ? '' : d(x[9]); p.reembolsado = x[10];
       return p;
     });
-    return { tienda: t, pedidos: pedidos };
+    var k1 = casoVacio('ej7', 'desistimiento', d(-2)); k1.canal = 'whatsapp'; k1.acuse = d(-2); k1.motivo = 'No le quedó la talla';
+    var k2 = casoVacio('ej10', 'garantia', d(-1)); k2.canal = 'correo'; k2.motivo = 'El cierre se rompió'; k2.remedio = pais === 'ES' ? 'reparacion' : 'cambio';
+    return { tienda: t, pedidos: pedidos, casos: [k1, k2] };
   }
 
+  // =====================================================================
+  // FASE 2 · Solicitudes de devolución y garantía como casos con plazos
+  // =====================================================================
+  var REMEDIOS = {
+    CL: { reparacion: 'Reparación gratuita', cambio: 'Cambio del producto', devolucion: 'Devolución del dinero' },
+    ES: { reparacion: 'Reparación', sustitucion: 'Sustitución', rebaja: 'Rebaja del precio', resolucion: 'Devolución del dinero (resolución)' }
+  };
+  var ETAPAS = { 'sin-derecho': 'Sin derecho legal', 'fuera-de-plazo': 'Fuera de plazo', 'esperando-producto': 'Esperando el producto', 'por-reembolsar': 'Por reembolsar', 'en-revision': 'En revisión', 'fuera-de-garantia': 'Fuera de garantía', 'cerrado': 'Cerrado' };
+
+  function casoVacio(pedidoId, tipo, fecha) {
+    return { id: 'c' + Math.random().toString(36).slice(2, 9), pedidoId: pedidoId || '', tipo: tipo === 'garantia' ? 'garantia' : 'desistimiento', fechaSolicitud: fecha || '', canal: 'correo', motivo: '', remedio: '', acuse: '', fechaProductoRecibido: '', fechaPruebaEnvio: '', fechaReembolso: '', fechaCierre: '', resultado: '', notas: '' };
+  }
+  // Un caso de desistimiento es la misma información que el pedido guardó en la fase 1: se mantienen sincronizados
+  function aplicarCaso(caso, pedido) {
+    if (!caso || !pedido || caso.tipo !== 'desistimiento') return pedido;
+    pedido.fechaRetracto = caso.fechaSolicitud || '';
+    pedido.reembolsado = !!caso.fechaReembolso;
+    return pedido;
+  }
+  function paso(codigo, texto, fecha, hecho, cita) { return { codigo: codigo, texto: texto, fecha: fecha || '', hecho: !!hecho, vencido: false, cita: cita || '' }; }
+
+  function calcularCaso(caso, pedido, tienda, hoy) {
+    var t = tienda || tiendaVacia(), pais = LEY[t.pais] ? t.pais : 'CL', L = LEY[pais];
+    var r = { id: caso.id, tipo: caso.tipo, pais: pais, etapa: '', pasos: [], alertas: [], dentroDePlazo: null, limite: '', proximo: null };
+    var A = r.alertas;
+    if (!pedido) { A.push(alerta('error', 'sin-pedido', 'La solicitud no está asociada a ninguna venta. Elige el pedido.')); r.etapa = 'en-revision'; return r; }
+    if (!esFecha(caso.fechaSolicitud)) { A.push(alerta('error', 'fecha-solicitud', 'Falta la fecha en que el cliente hizo la solicitud.')); r.etapa = 'en-revision'; return r; }
+    ['fechaProductoRecibido', 'fechaPruebaEnvio', 'fechaReembolso', 'fechaCierre'].forEach(function (k) {
+      if (caso[k] && !esFecha(caso[k])) A.push(alerta('error', 'fecha-' + k, 'Una de las fechas del caso no es válida.'));
+      else if (caso[k] && caso[k] < caso.fechaSolicitud) A.push(alerta('aviso', 'fecha-anterior', 'Hay una fecha del caso anterior a la solicitud. Revísala.'));
+    });
+
+    if (caso.tipo === 'desistimiento') {
+      var p = Object.assign({}, pedido, { fechaRetracto: caso.fechaSolicitud, reembolsado: !!caso.fechaReembolso });
+      var c = calcularPedido(p, t, hoy);
+      c.alertas.forEach(function (a) { if (a.codigo !== 'reembolso-pendiente' && a.codigo !== 'reembolso-vencido' && a.codigo !== 'cierra-pronto') A.push(a); });
+      if (!c.reembolso) { r.etapa = 'sin-derecho'; r.dentroDePlazo = false; return r; }
+      var Rb = c.reembolso;
+      r.dentroDePlazo = Rb.dentroDePlazo;
+      if (!Rb.dentroDePlazo) { r.etapa = caso.fechaCierre ? 'cerrado' : 'fuera-de-plazo'; return r; }
+      var tieneProducto = !!(caso.fechaProductoRecibido || caso.fechaPruebaEnvio);
+      var ultimoReembolso = sumar(Rb.antesDe, -1);
+      r.limite = ultimoReembolso;
+      r.pasos.push(paso('acuse', 'Enviar al cliente el acuse de recibo de su solicitud', caso.fechaSolicitud, !!caso.acuse, pais === 'ES' ? 'TRLGDCU, art. 106 bis.4 (obligatorio desde el 25-01-2027 si desistió con el botón de tu web)' : ''));
+      if (p.tipo === 'bien') {
+        r.pasos.push(pais === 'ES'
+          ? paso('producto', 'El cliente devuelve el producto (o te envía la prueba de que lo despachó)', sumar(Rb.devolucionCliente, -1), tieneProducto, L.citaDevolucion)
+          : paso('producto', 'Recibir el producto de vuelta, sin uso y con su embalaje', '', tieneProducto, 'Ley 19.496, art. 3° bis'));
+      }
+      r.pasos.push(paso('reembolso', 'Devolver todo lo pagado' + (pais === 'ES' ? ', incluido el envío estándar' : ''), ultimoReembolso, !!caso.fechaReembolso, L.citaReembolso));
+      var retiene = pais === 'ES' && p.tipo === 'bien' && !tieneProducto;
+      r.pasos.forEach(function (s) { if (!s.hecho && s.fecha && hoy && hoy > s.fecha) s.vencido = true; });
+      var pr = r.pasos[r.pasos.length - 1];
+      if (caso.fechaReembolso && caso.fechaReembolso > ultimoReembolso) A.push(alerta('aviso', 'reembolso-tarde', 'El reembolso se hizo el ' + fechaCorta(caso.fechaReembolso) + ', después del último día (' + fechaCorta(ultimoReembolso) + ').' + (pais === 'ES' && !retiene ? ' El cliente podría reclamar el doble de lo adeudado.' : ''), pais === 'ES' ? 'TRLGDCU, arts. 76 y 107' : L.citaReembolso));
+      if (pr.vencido) {
+        if (retiene) { pr.vencido = false; A.push(alerta('aviso', 'retencion', 'Pasó el plazo del reembolso, pero todavía no recibes el producto ni la prueba de que lo envió: puedes retener el dinero hasta entonces. Cuando llegue, reembolsa de inmediato.', L.citaReembolso)); }
+        else A.push(alerta('error', 'reembolso-vencido', 'El reembolso debía hacerse a más tardar el ' + fechaCorta(ultimoReembolso) + '.' + (pais === 'ES' ? ' El cliente puede reclamar el doble de lo adeudado.' : ''), pais === 'ES' ? 'TRLGDCU, arts. 76 y 107' : L.citaReembolso));
+      } else if (!pr.hecho && hoy) {
+        var f = diasEntre(hoy, ultimoReembolso);
+        A.push(alerta(f <= 3 ? 'aviso' : 'info', 'reembolso-pendiente', 'Devuelve el dinero a más tardar el ' + fechaCorta(ultimoReembolso) + (f === 0 ? ' (es hoy).' : f === 1 ? ' (queda 1 día).' : ' (quedan ' + f + ' días).') + (retiene ? ' Puedes esperar a recibir el producto o la prueba de envío.' : ''), L.citaReembolso));
+      }
+      if (caso.fechaReembolso || caso.fechaCierre) r.etapa = 'cerrado';
+      else if (p.tipo === 'bien' && !tieneProducto) r.etapa = 'esperando-producto';
+      else r.etapa = 'por-reembolsar';
+    } else {
+      var cg = calcularPedido(Object.assign({}, pedido, { fechaRetracto: '' }), t, hoy), G = cg.garantia;
+      r.limite = G.fin || '';
+      if (!G.aplica) { A.push(alerta('info', 'garantia-no-aplica', G.nota)); r.dentroDePlazo = false; r.etapa = caso.fechaCierre ? 'cerrado' : 'fuera-de-garantia'; return r; }
+      if (!G.fin) { A.push(alerta('aviso', 'garantia-sin-inicio', 'La venta no tiene fecha de recepción: no se puede saber hasta cuándo corre la garantía. Anótala en «Ventas».', L.citaGarantia)); r.dentroDePlazo = null; }
+      else r.dentroDePlazo = caso.fechaSolicitud <= G.fin;
+      if (r.dentroDePlazo === false) A.push(alerta('info', 'fuera-de-garantia', 'La garantía legal terminó el ' + fechaCorta(G.fin) + ' y la solicitud llegó el ' + fechaCorta(caso.fechaSolicitud) + '. Revisa si hay una garantía comercial del fabricante o tuya.', L.citaGarantia));
+      if (r.dentroDePlazo !== false) {
+        A.push(pais === 'CL'
+          ? alerta('info', 'remedios', 'Dentro de la garantía legal el cliente elige entre la reparación gratuita, el cambio del producto o la devolución del dinero.', 'Ley 19.496, arts. 20 y 21')
+          : alerta('info', 'remedios', 'Ofrece primero la reparación o la sustitución; si no es posible, una rebaja del precio o la devolución del dinero.', L.citaGarantia));
+        if (caso.remedio && !REMEDIOS[pais][caso.remedio]) A.push(alerta('aviso', 'remedio-pais', 'La solución anotada no corresponde a las opciones de ' + L.nombre + '.'));
+      }
+      r.pasos.push(paso('acuse', 'Confirmar al cliente que recibiste su solicitud de garantía', caso.fechaSolicitud, !!caso.acuse));
+      if (pedido.tipo !== 'servicio') r.pasos.push(paso('producto', 'Recibir y revisar el producto', '', !!caso.fechaProductoRecibido));
+      r.pasos.push(paso('solucion', 'Aplicar la solución' + (caso.remedio && REMEDIOS[pais][caso.remedio] ? ': ' + REMEDIOS[pais][caso.remedio].toLowerCase() : ''), '', !!caso.fechaCierre));
+      r.etapa = caso.fechaCierre ? 'cerrado' : r.dentroDePlazo === false ? 'fuera-de-garantia' : 'en-revision';
+    }
+    for (var i = 0; i < r.pasos.length; i++) if (!r.pasos[i].hecho) { r.proximo = r.pasos[i]; break; }
+    return r;
+  }
+
+  // ---------- Mensajes al cliente para cada caso ----------
+  function mensajeCaso(clave, caso, pedido, tienda, hoy) {
+    var t = Object.assign(tiendaVacia(), tienda || {}), n = dato(t.nombre, 'tu tienda'), es = t.pais === 'ES';
+    var hola = 'Hola' + (pedido && pedido.cliente ? ' ' + pedido.cliente : '') + ', ', ped_ = pedido && pedido.numero ? ' N° ' + pedido.numero : '';
+    var c = pedido ? calcularCaso(caso, pedido, t, hoy) : { pasos: [] };
+    var limite = function (cod) { for (var i = 0; i < c.pasos.length; i++) if (c.pasos[i].codigo === cod) return c.pasos[i].fecha; return ''; };
+    switch (clave) {
+      case 'acuse':
+        return caso.tipo === 'garantia'
+          ? hola + 'recibimos el ' + fechaCorta(caso.fechaSolicitud) + ' tu solicitud de garantía por el pedido' + ped_ + ' en ' + n + '. Vamos a revisar el producto y te responderemos con la solución. Guarda este mensaje como comprobante.'
+          : hola + 'recibimos el ' + fechaCorta(caso.fechaSolicitud) + ' tu solicitud de ' + (es ? 'desistimiento' : 'retracto') + ' del pedido' + ped_ + ' en ' + n + '. Guarda este mensaje como comprobante.' + (limite('reembolso') ? ' Te devolveremos lo que pagaste a más tardar el ' + fechaCorta(limite('reembolso')) + (es ? ', por el mismo medio de pago.' : '.') : '');
+      case 'devolver':
+        return hola + 'para completar tu ' + (es ? 'desistimiento' : 'retracto') + ' del pedido' + ped_ + ', envíanos el producto a ' + dato(t.direccion, 'dirección') + (es && limite('producto') ? ' a más tardar el ' + fechaCorta(limite('producto')) : '') + '. ' + (t.costoDevolucion === 'tienda' ? 'Nosotros pagamos el envío.' : 'El envío de vuelta corre por tu cuenta.') + (es ? ' Si nos mandas el comprobante de envío, adelantamos el reembolso.' : ' Devuélvelo sin uso, con su embalaje y etiquetas.');
+      case 'reembolso':
+        return hola + 'te confirmamos que el ' + fechaCorta(caso.fechaReembolso || hoy) + ' devolvimos lo que pagaste por el pedido' + ped_ + '. Según tu banco o medio de pago, puede tardar unos días en verse. Gracias por comprar en ' + n + '.';
+      case 'fuera':
+        return hola + 'recibimos tu solicitud del pedido' + ped_ + '. Te contamos que el plazo legal para ' + (caso.tipo === 'garantia' ? 'la garantía' : es ? 'desistir' : 'retractarse') + ' ya había terminado cuando nos escribiste. Igual queremos ayudarte: respóndenos y vemos qué alternativa podemos ofrecerte.';
+      case 'solucion':
+        return hola + 'revisamos el producto del pedido' + ped_ + '. La solución es: ' + ((REMEDIOS[t.pais] || REMEDIOS.CL)[caso.remedio] || '[solución]').toLowerCase() + '. ' + (caso.resultado ? caso.resultado + ' ' : '') + 'Cualquier duda, responde este mensaje.';
+    }
+    return '';
+  }
+
+  // ---------- Kit del art. 106 bis (España, desde el 25-01-2027) ----------
+  function fechaHoraLegible(d) {
+    var p2 = function (x) { return ('0' + x).slice(-2); };
+    return p2(d.getDate()) + '-' + p2(d.getMonth() + 1) + '-' + d.getFullYear() + ' a las ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+  }
+  function acuseDesistimiento(datos, tienda, fechaHora) {
+    var t = Object.assign(tiendaVacia(), tienda || {}), d = datos || {};
+    return [
+      'ACUSE DE RECIBO DE DESISTIMIENTO',
+      '',
+      'Empresa: ' + dato(t.nombre, 'nombre de la empresa') + (t.id ? ' (' + t.id + ')' : ''),
+      'Presentado el: ' + (fechaHora || '[fecha y hora]'),
+      '',
+      'Contenido de la declaración:',
+      '– Nombre: ' + (d.nombre || ''),
+      '– Pedido o contrato: ' + (d.pedido || ''),
+      '– Confirmación por: ' + (d.contacto || ''),
+      d.detalle ? '– Detalle: ' + d.detalle : '',
+      '',
+      'Desisto del contrato indicado. Este acuse se emite según el artículo 106 bis del texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios. Guárdalo: acredita que presentaste tu desistimiento en la fecha y hora indicadas.'
+    ].filter(function (x) { return x !== ''; }).join('\n').replace('Contenido de la declaración:', '\nContenido de la declaración:');
+  }
+  function jsSeguro(v) { return JSON.stringify(String(v == null ? '' : v)).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'); }
+  function htmlSeguro(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // Devuelve un bloque HTML autocontenido para pegar en la web de la tienda.
+  function kit106bis(tienda, opciones) {
+    var t = Object.assign(tiendaVacia(), tienda || {}), o = opciones || {};
+    var color = /^#[0-9a-fA-F]{3,6}$/.test(o.color || '') ? o.color : '#0f5c4a';
+    var destino = /^https:\/\/[^\s"'<>]+$/.test(o.endpoint || '') ? o.endpoint : '';
+    var correo = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(t.correo || '') ? t.correo : '';
+    var id = 'pa106';
+    return [
+      '<!-- Función de desistimiento (art. 106 bis TRLGDCU) · generado con Plazo Abierto · Laboratorio Pymes de LAURA -->',
+      '<div id="' + id + '" style="font-family:system-ui,sans-serif;max-width:520px">',
+      '<button type="button" id="' + id + '-abrir" style="background:' + color + ';color:#fff;border:0;border-radius:8px;padding:12px 18px;font-size:1rem;font-weight:700;cursor:pointer">Desistir del contrato aquí</button>',
+      '<form id="' + id + '-form" hidden style="margin-top:12px;border:1px solid #ccc;border-radius:10px;padding:14px">',
+      '<p style="margin:0 0 10px">Declaro que desisto del contrato indicado. Solo necesitamos estos datos.</p>',
+      '<label for="' + id + '-n" style="display:block;font-weight:600">Tu nombre</label><input id="' + id + '-n" required autocomplete="name" style="width:100%;padding:8px;margin:4px 0 10px">',
+      '<label for="' + id + '-p" style="display:block;font-weight:600">Número de pedido o contrato</label><input id="' + id + '-p" required style="width:100%;padding:8px;margin:4px 0 10px">',
+      '<label for="' + id + '-c" style="display:block;font-weight:600">Correo donde recibirás la confirmación</label><input id="' + id + '-c" type="email" required autocomplete="email" style="width:100%;padding:8px;margin:4px 0 10px">',
+      '<button type="submit" style="background:' + color + ';color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer">Confirmar desistimiento</button>',
+      '</form>',
+      '<div id="' + id + '-ok" hidden role="status" style="margin-top:12px;border:1px solid ' + color + ';border-radius:10px;padding:14px"><pre id="' + id + '-acuse" style="white-space:pre-wrap;font:inherit;margin:0"></pre><p><a id="' + id + '-desc" href="#" download="acuse-desistimiento.txt">Descargar el acuse</a>' + (correo && !destino ? ' · <a id="' + id + '-mail" href="#">Enviar la declaración a la tienda por correo</a>' : '') + '</p></div>',
+      '</div>',
+      '<script>(function(){',
+      'var T=' + jsSeguro(t.nombre || 'la tienda') + ',NIF=' + jsSeguro(t.id) + ',CORREO=' + jsSeguro(correo) + ',DESTINO=' + jsSeguro(destino) + ',I="' + id + '";',
+      'function $(s){return document.getElementById(I+s)}',
+      'function p2(x){return("0"+x).slice(-2)}',
+      '$("-abrir").onclick=function(){$("-form").hidden=false;$("-n").focus()};',
+      '$("-form").onsubmit=function(e){e.preventDefault();var d=new Date(),fh=p2(d.getDate())+"-"+p2(d.getMonth()+1)+"-"+d.getFullYear()+" a las "+p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds());',
+      'var n=$("-n").value.trim(),p=$("-p").value.trim(),c=$("-c").value.trim();',
+      'var txt="ACUSE DE RECIBO DE DESISTIMIENTO\\n\\nEmpresa: "+T+(NIF?" ("+NIF+")":"")+"\\nPresentado el: "+fh+"\\n\\nContenido de la declaración:\\n– Nombre: "+n+"\\n– Pedido o contrato: "+p+"\\n– Confirmación por: "+c+"\\n\\nDesisto del contrato indicado. Este acuse se emite según el artículo 106 bis del texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios. Guárdalo: acredita que presentaste tu desistimiento en la fecha y hora indicadas.";',
+      '$("-acuse").textContent=txt;$("-desc").href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));',
+      'if(DESTINO){fetch(DESTINO,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre:n,pedido:p,contacto:c,fechaHora:fh,iso:d.toISOString()})}).catch(function(){})}',
+      'else if(CORREO&&$("-mail")){$("-mail").href="mailto:"+CORREO+"?subject="+encodeURIComponent("Desistimiento pedido "+p)+"&body="+encodeURIComponent(txt)}',
+      '$("-form").hidden=true;$("-abrir").hidden=true;$("-ok").hidden=false;$("-ok").focus&&$("-ok").focus()};',
+      '})();<\/script>'
+    ].join('\n');
+  }
+  // Lista de verificación del art. 106 bis (texto del RDL 44/2026, leído el 30-11-2026)
+  var CHECK_106BIS = [
+    ['etiqueta', 'El botón dice «desistir del contrato aquí» o una expresión inequívoca equivalente.', '106 bis.1'],
+    ['permanente', 'Está disponible durante todo el plazo de desistimiento, se ve destacado y se llega a él directo.', '106 bis.1'],
+    ['datos', 'Solo pide nombre, el pedido o contrato y el medio donde recibirá la confirmación.', '106 bis.2 y 106 bis.6'],
+    ['confirmar', 'Tiene un segundo paso que dice solo «confirmar desistimiento» o algo inequívoco equivalente.', '106 bis.3'],
+    ['acuse', 'Al confirmar, el cliente recibe sin demora un acuse en soporte duradero con el contenido y la fecha y hora.', '106 bis.4'],
+    ['sencillo', 'Desistir no exige más pasos ni es más difícil que comprar.', '106 bis.6'],
+    ['registro', 'Tú también recibes la declaración y la anotas: cuenta como hecha en plazo si se presentó antes de que venciera.', '106 bis.5']
+  ];
+
+  // ---------- Calendario .ics ----------
+  function icsTexto(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function icsDoblar(linea) {
+    var out = [], actual = '', largo = 0;
+    for (var i = 0; i < linea.length; i++) {
+      var ch = linea[i], b = unescape(encodeURIComponent(ch)).length;
+      if (largo + b > (out.length ? 74 : 75)) { out.push(actual); actual = ''; largo = 0; }
+      actual += ch; largo += b;
+    }
+    out.push(actual);
+    return out.join('\r\n ');
+  }
+  function eventosCalendario(est, hoy) {
+    var t = est.tienda || tiendaVacia(), ev = [], porId = {};
+    (est.pedidos || []).forEach(function (p) {
+      porId[p.id] = p;
+      var c = calcularPedido(p, t, hoy);
+      if (c.retracto.estado === 'abierto') ev.push({ uid: 'plazo-' + p.id, fecha: c.retracto.finPrudente, titulo: 'Vence el ' + LEY[c.pais].palabra + ' del pedido ' + (p.numero || 's/n'), detalle: (p.cliente ? 'Cliente: ' + p.cliente + '. ' : '') + 'Monto: ' + dinero(c.monto, c.pais) + '. Después de hoy esta venta queda firme. ' + c.retracto.cita });
+    });
+    (est.casos || []).forEach(function (k) {
+      var p = porId[k.pedidoId]; if (!p) return;
+      var c = calcularCaso(k, p, t, hoy);
+      c.pasos.forEach(function (s) {
+        if (s.hecho || !s.fecha || (hoy && s.fecha < hoy)) return;
+        if (s.codigo === 'reembolso') ev.push({ uid: 'reemb-' + k.id, fecha: s.fecha, titulo: 'Último día para reembolsar el pedido ' + (p.numero || 's/n'), detalle: s.texto + '. ' + s.cita });
+        if (s.codigo === 'producto') ev.push({ uid: 'devol-' + k.id, fecha: s.fecha, titulo: 'Último día del cliente para devolver el pedido ' + (p.numero || 's/n'), detalle: s.texto + '. ' + s.cita });
+      });
+    });
+    if (t.pais === 'ES' && (!hoy || hoy <= VIGENCIA_106BIS)) ev.push({ uid: 'art106bis', fecha: VIGENCIA_106BIS, titulo: 'Entra en vigor el botón «desistir del contrato aquí»', detalle: 'TRLGDCU, art. 106 bis (Real Decreto-ley 44/2026).' });
+    return ev.sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
+  }
+  function generarICS(est, hoy, ahoraISO) {
+    var sello = (ahoraISO || new Date().toISOString()).replace(/[-:]/g, '').replace(/\.\d+/, '').slice(0, 15) + 'Z';
+    var L_ = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Laboratorio Pymes//Plazo Abierto//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Plazo Abierto'];
+    eventosCalendario(est, hoy).forEach(function (e) {
+      L_.push('BEGIN:VEVENT', 'UID:' + e.uid + '@plazo-abierto', 'DTSTAMP:' + sello, 'DTSTART;VALUE=DATE:' + e.fecha.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + sumar(e.fecha, 1).replace(/-/g, ''), 'SUMMARY:' + icsTexto(e.titulo), 'DESCRIPTION:' + icsTexto(e.detalle), 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsTexto(e.titulo), 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT');
+    });
+    L_.push('END:VCALENDAR');
+    return L_.map(icsDoblar).join('\r\n') + '\r\n';
+  }
+
+  // ---------- Informe mensual ----------
+  function informeMensual(est, mes, hoy) {
+    var t = est.tienda || tiendaVacia(), pais = LEY[t.pais] ? t.pais : 'CL', porId = {};
+    var I = { mes: mes, pais: pais, ventas: { n: 0, monto: 0 }, devueltas: { n: 0, monto: 0 }, tasa: 0, solicitudes: { desistimiento: 0, garantia: 0, fueraDePlazo: 0, cerradas: 0, abiertas: 0 }, reembolsos: { hechos: 0, aTiempo: 0, tarde: 0, vencidos: 0, pendientes: 0 }, alargados: 0, sinRecepcion: 0, exposicion: exposicion(est.pedidos, t, hoy), recomendaciones: [] };
+    (est.pedidos || []).forEach(function (p) {
+      porId[p.id] = p;
+      if (!esFecha(p.fechaCompra) || p.fechaCompra.slice(0, 7) !== mes) return;
+      var c = calcularPedido(p, t, hoy), m = c.monto || 0;
+      I.ventas.n++; I.ventas.monto += m;
+      if (p.fechaRetracto && c.reembolso && c.reembolso.dentroDePlazo) { I.devueltas.n++; I.devueltas.monto += m; }
+      if (c.retracto.alargado) I.alargados++;
+      if (c.retracto.estado === 'sin-iniciar') I.sinRecepcion++;
+    });
+    I.tasa = I.ventas.monto ? I.devueltas.monto / I.ventas.monto : 0;
+    (est.casos || []).forEach(function (k) {
+      if (!esFecha(k.fechaSolicitud) || k.fechaSolicitud.slice(0, 7) !== mes) return;
+      var c = calcularCaso(k, porId[k.pedidoId], t, hoy);
+      I.solicitudes[k.tipo === 'garantia' ? 'garantia' : 'desistimiento']++;
+      if (c.etapa === 'cerrado') I.solicitudes.cerradas++; else I.solicitudes.abiertas++;
+      if (c.dentroDePlazo === false) I.solicitudes.fueraDePlazo++;
+      if (k.tipo === 'desistimiento' && c.dentroDePlazo) {
+        if (k.fechaReembolso) { I.reembolsos.hechos++; if (c.limite && k.fechaReembolso > c.limite) I.reembolsos.tarde++; else I.reembolsos.aTiempo++; }
+        else if (c.alertas.some(function (a) { return a.codigo === 'reembolso-vencido'; })) I.reembolsos.vencidos++;
+        else I.reembolsos.pendientes++;
+      }
+    });
+    var R = I.recomendaciones;
+    if (I.alargados) R.push(I.alargados + (I.alargados === 1 ? ' venta del mes quedó' : ' ventas del mes quedaron') + ' con el plazo alargado. ' + (pais === 'ES' ? 'Informa del desistimiento y entrega el formulario antes de cada compra.' : 'Envía la confirmación escrita con copia de las condiciones en cada venta.'));
+    if (I.reembolsos.vencidos) R.push('Hay ' + I.reembolsos.vencidos + (I.reembolsos.vencidos === 1 ? ' reembolso vencido' : ' reembolsos vencidos') + ': resuélvelos primero.');
+    if (I.reembolsos.tarde) R.push(I.reembolsos.tarde + (I.reembolsos.tarde === 1 ? ' reembolso se hizo' : ' reembolsos se hicieron') + ' tarde. Agenda los vencimientos con el calendario .ics.');
+    if (I.sinRecepcion) R.push(I.sinRecepcion + (I.sinRecepcion === 1 ? ' venta no tiene' : ' ventas no tienen') + ' fecha de recepción: sin ella no sabes cuándo queda firme.');
+    if (I.tasa >= 0.1) R.push('La tasa de devolución del mes (' + Math.round(I.tasa * 100) + ' %) es alta: revisa fotos, tallas y descripciones de los productos más devueltos.');
+    if (pais === 'ES' && hoy && hoy < VIGENCIA_106BIS) R.push('Instala el botón «desistir del contrato aquí» antes del 25-01-2027 (art. 106 bis).');
+    if (!R.length) R.push('Sin alertas este mes.');
+    return I;
+  }
+  function nombreMes(mes) { return /^\d{4}-\d{2}$/.test(mes || '') ? MESES[+mes.slice(5, 7) - 1] + ' de ' + mes.slice(0, 4) : ''; }
+
   var API = {
+    REMEDIOS: REMEDIOS, ETAPAS: ETAPAS, CHECK_106BIS: CHECK_106BIS,
+    casoVacio: casoVacio, aplicarCaso: aplicarCaso, calcularCaso: calcularCaso, mensajeCaso: mensajeCaso,
+    acuseDesistimiento: acuseDesistimiento, fechaHoraLegible: fechaHoraLegible, kit106bis: kit106bis, htmlSeguro: htmlSeguro,
+    eventosCalendario: eventosCalendario, generarICS: generarICS, informeMensual: informeMensual, nombreMes: nombreMes,
     LEY: LEY, VIGENCIA_106BIS: VIGENCIA_106BIS, ESTADOS: ESTADOS,
     esFecha: esFecha, sumar: sumar, sumarMeses: sumarMeses, diasEntre: diasEntre, lunesDe: lunesDe, fechaCorta: fechaCorta, fechaLarga: fechaLarga, leerFecha: leerFecha,
     num: num, dinero: dinero, tiendaVacia: tiendaVacia, pedidoVacio: pedidoVacio, pasoCumplido: pasoCumplido,
     calcularPedido: calcularPedido, exposicion: exposicion,
     leerCSV: leerCSV, mapearEncabezados: mapearEncabezados, importarVentas: importarVentas, exportarCSV: exportarCSV,
-    respaldo: respaldo, leerRespaldo: leerRespaldo,
+    respaldo: respaldo, leerRespaldo: leerRespaldo, detectarPlataforma: detectarPlataforma, PLATAFORMAS: PLATAFORMAS,
     politica: politica, formularioDesistimiento: formularioDesistimiento, mensajeConfirmacion: mensajeConfirmacion, ejemplo: ejemplo
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

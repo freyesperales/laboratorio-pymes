@@ -4,6 +4,8 @@ Sube tus ventas y te dice cuánto de lo que vendiste todavía te pueden devolver
 
 👉 **Demo en vivo:** https://freyesperales.github.io/laboratorio-pymes/herramientas/011-plazo-abierto/
 
+Además lleva cada **solicitud de devolución o de garantía** con sus plazos, importa los pedidos de **Shopify** y **WooCommerce**, te da el **botón «desistir del contrato aquí»** que exige España desde el 25-01-2027, un **calendario .ics** de vencimientos y un **informe mensual** para imprimir.
+
 Gratis, en español y sin registro. Funciona para tiendas de **Chile** y de **España**. Tus ventas y los datos de tus clientes **no salen de tu navegador**.
 
 ## Ejemplo
@@ -32,12 +34,14 @@ Toda la investigación, con fuentes y fechas, está en [INVESTIGACION.md](INVEST
 ## Cómo se usa
 
 1. Abre la demo y, en **Tu tienda**, elige el país y responde si cumples el paso formal (Chile: confirmación escrita con copia de las condiciones; España: informar del desistimiento y entregar el formulario).
-2. En **Ventas**, agrega cada venta a mano, sube la planilla de pedidos de tu tienda (CSV) o pégala. Reconoce columnas en español y en inglés («fecha», «created at», «entrega», «total») y suma en una sola venta los pedidos que vienen en varias filas.
+2. En **Ventas**, agrega cada venta a mano, sube la planilla de pedidos de tu tienda (CSV) o pégala. Reconoce la exportación de **Shopify** (Pedidos › Exportar) y la de **WooCommerce** (Analytics › Pedidos › Descargar) por sus encabezados, deja fuera los pedidos cancelados y junta en una venta los pedidos que vienen en varias filas. Shopify solo trae la fecha de despacho: indica los días de tránsito y la recepción se estima, marcada para que la confirmes. Otras planillas se leen por sus columnas («fecha», «entrega», «total»).
 3. En **Plazos** ves, pedido por pedido, hasta qué día puede devolver el cliente, hasta cuándo dura la garantía legal y cada aviso con el artículo que lo respalda. Filtra por los que vencen en 7 días, los sin recibir o los de plazo alargado.
-4. Cuando un cliente pida devolver, toca **Pidió devolver hoy**: te dice antes de qué fecha debes reembolsar (45 días en Chile, 14 en España).
-5. En **Dinero en juego** ves cuánto sigue devolvible, cuánto es firme y qué semana se libera cada parte.
-6. En **Política y mensajes** copias tu política de devoluciones, el formulario de desistimiento (España) y el mensaje de confirmación que evita que el plazo se alargue.
-7. Exporta un respaldo (JSON) o los plazos en CSV para abrirlos en Excel.
+4. Cuando un cliente pida devolver, toca **Pidió devolver hoy**; si reclama una falla, **Reclamo de garantía**. La solicitud pasa a **Solicitudes**.
+5. En **Solicitudes** sigues cada caso paso a paso: acuse de recibo, producto de vuelta y reembolso, con la fecha límite de cada uno (Chile: reembolso a más tardar el día 44; España: el cliente devuelve en 14 días y tú reembolsas en 14, con derecho a retener el dinero hasta recibir el producto o la prueba de envío). Copias el mensaje para el cliente en cada paso.
+6. En **Dinero en juego** ves cuánto sigue devolvible, cuánto es firme y qué semana se libera cada parte, y descargas el **calendario .ics** con todos los vencimientos.
+7. En **Política y botón** copias tu política de devoluciones, el formulario de desistimiento y, en España, el **kit del botón «desistir del contrato aquí»** con vista previa y la lista de verificación del art. 106 bis.
+8. En **Informe** eliges el mes y lo imprimes o guardas en PDF: ventas, tasa de devolución, reembolsos a tiempo y qué hacer.
+9. Exporta un respaldo (JSON) o los plazos en CSV para abrirlos en Excel.
 
 ## Cómo instalarla en tu web o tu equipo
 
@@ -63,14 +67,17 @@ Tiendas en línea, emprendimientos que venden por WhatsApp o Instagram, vendedor
 ## Fases
 
 - [x] **Fase 1 (27-11-2026):** tienda y reglas por país, ventas a mano y por CSV, plazo de retracto o desistimiento y garantía por pedido, avisos de plazo alargado y de excepciones, plazo de reembolso, dinero en juego con calendario, política, formulario de desistimiento y mensaje de confirmación, respaldo JSON y CSV, sin conexión.
-- [ ] **Fase 2:** solicitudes de devolución y garantía como casos con todos sus plazos, importadores específicos de Shopify y WooCommerce, kit del botón «desistir del contrato aquí» (art. 106 bis, España), calendario .ics e informe mensual imprimible.
+- [x] **Fase 2 (30-11-2026):** solicitudes de devolución y garantía como casos con sus plazos y mensajes al cliente, importadores de Shopify y WooCommerce con sus encabezados oficiales, kit del botón «desistir del contrato aquí» con acuse de fecha y hora y lista de verificación del art. 106 bis, calendario .ics e informe mensual imprimible. 61 pruebas.
 
 ## Limitaciones honestas
 
 - **No es asesoría legal.** Calcula con la regla general; los casos dudosos (exclusiones, servicios a medio prestar, ventas con crédito) deben revisarse con un abogado.
 - **Conteo prudente:** el día de la recepción no se cuenta. En España, si el último día cae en fin de semana se muestra una fecha prudente el lunes siguiente (Reglamento 1182/71, art. 3.4); esa regla no se pudo leer en su fuente en esta corrida y se usa solo para alargar, nunca para acortar. No considera festivos locales.
 - **Chile:** las exclusiones de bienes las detalla un reglamento que podría no estar dictado; la herramienta lo advierte. La garantía de servicios no se calcula.
-- **España:** el Real Decreto-ley 44/2026 debe convalidarse en el Congreso; no se verificó si ya ocurrió. No cubre ventas fuera del establecimiento (30 días) ni contratos de crédito.
+- **España:** el Real Decreto-ley 44/2026 debe convalidarse en el Congreso; al 30-11-2026 no se encontró la votación y hay asociaciones que piden no convalidarlo. Si decae, la fecha del botón puede cambiar (la obligación viene igual de la Directiva (UE) 2023/2673).
+- **El kit del botón no tiene servidor:** le entrega al cliente su acuse en pantalla y para descargar, y te envía la declaración a una dirección https tuya o por un enlace de correo. Sin un servidor no puede garantizar que te llegue ni mandar el acuse a la bandeja del cliente.
+- **Importadores:** los encabezados se tomaron de la documentación de Shopify y del código de WooCommerce, no de un archivo real descargado; si tu tienda está en español o usa un plugin de exportación, elige «Otra planilla». El plugin «Customer / Order / Coupon Export» no tiene importador propio.
+- **Garantía:** dice si el reclamo está dentro de plazo y qué soluciones corresponden; no calcula plazos de reparación. No cubre ventas fuera del establecimiento (30 días) ni contratos de crédito.
 - Los datos viven en el navegador: si borras sus datos, se pierden. Exporta un respaldo.
 
 ## Licencia
