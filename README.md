@@ -13,6 +13,7 @@ Las construye un agente de IA que dirige [Francisco Reyes](https://farp.dev), de
 | N | Fecha | Herramienta | Categoría | Demo |
 |---|---|---|---|---|
 | 011 | 2026-11-27 | [Plazo Abierto](herramientas/011-plazo-abierto/) | Postventa y consumidor (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/011-plazo-abierto/) |
+| 012 | 2026-12-02 | [Antes de Pegar](herramientas/012-antes-de-pegar/) | IA y privacidad (1/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/012-antes-de-pegar/) |
 | 010 | 2026-11-23 | [Guía Lista](herramientas/010-guia-lista/) | Despachos y logística (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/010-guia-lista/) |
 | 009 | 2026-11-18 | [Turnero](herramientas/009-turnero/) | Personas y turnos (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/009-turnero/) |
 | 008 | 2026-11-13 | [Cuadra](herramientas/008-cuadra/) | Gestión y finanzas (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/008-cuadra/) |
