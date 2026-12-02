@@ -8,6 +8,8 @@ Cambia nombres, RUT, DNI, NIE, correos, teléfonos, direcciones, cuentas y tarje
 
 Gratis, en español y sin registro ni instalación. Para **Chile** y **España**. El texto **no sale de tu navegador**.
 
+![Antes de Pegar: a la izquierda el texto original, a la derecha el texto con marcadores](captura.png)
+
 ## Ejemplo
 
 Entrada:
