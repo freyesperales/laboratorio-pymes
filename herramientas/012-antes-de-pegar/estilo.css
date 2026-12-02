@@ -165,3 +165,4 @@ td.orig{white-space:normal;max-width:22em}
 .guia{display:grid;gap:8px;grid-template-columns:1fr;margin:10px 0 0;padding:0;list-style:none}@media(min-width:760px){.guia{grid-template-columns:repeat(3,1fr)}}
 .guia li{border:1px solid var(--borde);border-radius:12px;padding:10px 12px;background:#fbfcfa;font-size:.9rem}
 @media print{body.imprimiendo .cont>*:not(main),body.imprimiendo main>section:not(#v-politica),body.imprimiendo #v-politica>*:not(pre){display:none!important}body.imprimiendo #v-politica{display:block!important}}
+.tabla{position:relative}

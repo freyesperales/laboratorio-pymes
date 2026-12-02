@@ -24,7 +24,7 @@
   "Número largo viene apagado porque oculta números de pedido.",
   "El registro guarda cuentas por tipo, nunca el texto.",
   "No se afirma ninguna obligación legal (art. 4 del Reglamento de IA sin verificar en EUR-Lex).",
-  "La interfaz no se pudo abrir en un navegador local en la corrida del 02-12 (servidor local rechazado y file: bloqueado): se probó con pruebas-interfaz.cjs y sobre la demo publicada."
+  "El servidor local de vista previa fue rechazado en la corrida del 02-12 y file: está bloqueado: la interfaz se prueba con pruebas-interfaz.cjs antes de publicar y con el navegador sin interfaz sobre la demo de GitHub Pages después."
  ],
  "actualizado": "2026-12-02"
 }

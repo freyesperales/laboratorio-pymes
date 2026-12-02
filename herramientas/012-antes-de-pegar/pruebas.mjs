@@ -180,6 +180,11 @@ t('un texto ya limpio no cambia al limpiarlo otra vez', () => {
 });
 t('texto vacío o nulo', () => { assert.equal(L('').total, 0); assert.equal(L(null).texto, ''); assert.equal(P.restaurar(null, null).texto, ''); });
 
+t('resumen en singular y plural, con siglas en mayúscula', () => {
+  assert.equal(P.resumenConteos({ PERSONA: 3, CORREO: 1, RUT: 1, IBAN: 2, DIRECCION: 2, TELEFONO: 1 }), '3 personas, 1 correo, 2 cuentas (IBAN), 1 RUT, 2 direcciones, 1 teléfono');
+  assert.equal(P.resumenConteos({}), '');
+});
+
 // Llave
 t('llave: exportar e importar', () => {
   const r = L('Sr. Tomás Arriagada, ana@x.cl');

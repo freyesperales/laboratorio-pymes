@@ -86,7 +86,7 @@ A quien atiende clientes, cobra, vende o administra en una empresa chica y usa u
 - La comprobación del NIF de empresa es solo de forma.
 - La llave se borra al cerrar la pestaña. Si quieres reponer más tarde, descárgala y cuídala como los datos originales.
 - No es asesoría legal ni garantiza el cumplimiento de ninguna norma de protección de datos.
-- Probada con 46 pruebas de lógica y 19 de interfaz (`node pruebas.mjs` y `node pruebas-interfaz.cjs`).
+- Probada con 47 pruebas de lógica y 19 de interfaz (`node pruebas.mjs` y `node pruebas-interfaz.cjs`).
 
 ## Licencia
 

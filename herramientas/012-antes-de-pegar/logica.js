@@ -67,19 +67,19 @@
 
   // ---------- Tipos ----------
   var TIPOS = {
-    PERSONA: { nombre: 'Persona', prioridad: 100 },
-    EMPRESA: { nombre: 'Empresa', prioridad: 100 },
-    DATO: { nombre: 'Dato propio', prioridad: 100 },
-    CORREO: { nombre: 'Correo', prioridad: 90 },
-    IBAN: { nombre: 'Cuenta (IBAN)', prioridad: 85 },
-    TARJETA: { nombre: 'Tarjeta', prioridad: 80 },
-    RUT: { nombre: 'RUT', prioridad: 75, pais: 'CL' },
-    DNI: { nombre: 'DNI', prioridad: 75, pais: 'ES' },
-    NIE: { nombre: 'NIE', prioridad: 75, pais: 'ES' },
-    NIF: { nombre: 'NIF de empresa', prioridad: 74, pais: 'ES' },
-    DIRECCION: { nombre: 'Dirección', prioridad: 60 },
-    TELEFONO: { nombre: 'Teléfono', prioridad: 50 },
-    NUMERO: { nombre: 'Número largo', prioridad: 10 }
+    PERSONA: { nombre: 'Persona', plural: 'personas', prioridad: 100 },
+    EMPRESA: { nombre: 'Empresa', plural: 'empresas', prioridad: 100 },
+    DATO: { nombre: 'Dato propio', plural: 'datos propios', prioridad: 100 },
+    CORREO: { nombre: 'Correo', plural: 'correos', prioridad: 90 },
+    IBAN: { nombre: 'Cuenta (IBAN)', plural: 'cuentas (IBAN)', prioridad: 85 },
+    TARJETA: { nombre: 'Tarjeta', plural: 'tarjetas', prioridad: 80 },
+    RUT: { nombre: 'RUT', plural: 'RUT', prioridad: 75, pais: 'CL' },
+    DNI: { nombre: 'DNI', plural: 'DNI', prioridad: 75, pais: 'ES' },
+    NIE: { nombre: 'NIE', plural: 'NIE', prioridad: 75, pais: 'ES' },
+    NIF: { nombre: 'NIF de empresa', plural: 'NIF de empresa', prioridad: 74, pais: 'ES' },
+    DIRECCION: { nombre: 'Dirección', plural: 'direcciones', prioridad: 60 },
+    TELEFONO: { nombre: 'Teléfono', plural: 'teléfonos', prioridad: 50 },
+    NUMERO: { nombre: 'Número largo', plural: 'números largos', prioridad: 10 }
   };
   var ORDEN_TIPOS = Object.keys(TIPOS);
   function ajustesVacios() {
@@ -244,7 +244,8 @@
     return { texto: salida, hallazgos: hall, mapa: mapa, conteos: conteos, total: hall.length, sugerencias: sugerencias(texto, hall, dic, aj), sinValidar: hall.filter(function (h) { return h.valido === false; }).length };
   }
   function resumenConteos(conteos) {
-    return ORDEN_TIPOS.filter(function (t) { return conteos[t]; }).map(function (t) { return conteos[t] + ' ' + TIPOS[t].nombre.toLowerCase(); }).join(', ');
+    var SIGLA = { IBAN: 'cuenta (IBAN)', RUT: 'RUT', DNI: 'DNI', NIE: 'NIE', NIF: 'NIF de empresa' };
+    return ORDEN_TIPOS.filter(function (t) { return conteos[t]; }).map(function (t) { return conteos[t] + ' ' + (conteos[t] === 1 ? (SIGLA[t] || TIPOS[t].nombre.toLowerCase()) : TIPOS[t].plural); }).join(', ');
   }
 
   // ---------- Restaurar ----------

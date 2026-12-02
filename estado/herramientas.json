@@ -195,9 +195,9 @@
    "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/012-antes-de-pegar",
    "estado": "en-fases",
    "enlaces_investigacion": 36,
-   "minutos": 17,
-   "nota": "4 exploradores en paralelo y un quinto pase de verificación: la regla del DNI y el NIE se leyó en la página del Ministerio del Interior de España; el módulo 11 del RUT y el módulo 97 del IBAN solo en fuentes secundarias (anotado). Se revisaron las fichas de seis herramientas parecidas: ninguna combina español, RUT/DNI/NIE, restauración y uso sin instalar. 46 pruebas de lógica y 19 de interfaz pasan.",
-   "compuerta": "pasa: 36 enlaces consultados hoy, 3 propuestas con jurado, PROPUESTAS.md actualizado, 46 pruebas de lógica y 19 de interfaz; corrida de más de 10 minutos. La revisión en navegador se hace sobre la demo publicada (el servidor local fue rechazado)."
+   "minutos": 19,
+   "nota": "4 exploradores en paralelo y un quinto pase de verificación: la regla del DNI y el NIE se leyó en la página del Ministerio del Interior de España; el módulo 11 del RUT y el módulo 97 del IBAN solo en fuentes secundarias (anotado). Se revisaron las fichas de seis herramientas parecidas: ninguna combina español, RUT/DNI/NIE, restauración y uso sin instalar. 47 pruebas de lógica y 19 de interfaz pasan. Revisada en navegador sin interfaz sobre la demo publicada: ejemplo completo, reposición con marcadores alterados por el chat, aviso de marcador inventado, sugerencia de nombre, «No ocultar», carga de lista con formato de tienda, registro, política, recarga con datos guardados y teclado en pestañas; 0 errores de consola. Esa revisión encontró y corrigió un desborde de 162 px a 375 px de ancho y un plural mal formado.",
+   "compuerta": "pasa: 36 enlaces consultados hoy, 3 propuestas con jurado, PROPUESTAS.md actualizado, 47 pruebas de lógica y 19 de interfaz, demo revisada en navegador; corrida de 19 minutos"
   }
  ]
 }
