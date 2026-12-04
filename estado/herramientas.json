@@ -187,17 +187,20 @@
    "fecha": "2026-12-02",
    "nombre": "Antes de Pegar",
    "slug": "012-antes-de-pegar",
-   "gancho": "Pega el correo de tu cliente, copia la versión sin sus datos, pregúntale a la IA y repón los datos en la respuesta. Oculta nombres, RUT, DNI, NIE, correos, teléfonos, direcciones, cuentas y tarjetas; carga tu lista de clientes para reconocerlos siempre. Chile y España.",
+   "gancho": "Pega el correo de tu cliente, copia la versión sin sus datos, pregúntale a la IA y repón los datos en la respuesta. Oculta nombres, RUT, DNI, NIE, correos, teléfonos, direcciones, cuentas y tarjetas; limpia planillas por columna, PDF y Word, y lleva el inventario de IA y la formación del equipo con un informe mensual. Chile y España.",
    "categoria": "IA y privacidad",
    "tipo": "nueva",
-   "fases": "1/2",
+   "fases": "2/2",
    "demo_url": "https://freyesperales.github.io/laboratorio-pymes/herramientas/012-antes-de-pegar/",
    "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/012-antes-de-pegar",
-   "estado": "en-fases",
-   "enlaces_investigacion": 36,
-   "minutos": 19,
-   "nota": "4 exploradores en paralelo y un quinto pase de verificación: la regla del DNI y el NIE se leyó en la página del Ministerio del Interior de España; el módulo 11 del RUT y el módulo 97 del IBAN solo en fuentes secundarias (anotado). Se revisaron las fichas de seis herramientas parecidas: ninguna combina español, RUT/DNI/NIE, restauración y uso sin instalar. 47 pruebas de lógica y 19 de interfaz pasan. Revisada en navegador sin interfaz sobre la demo publicada: ejemplo completo, reposición con marcadores alterados por el chat, aviso de marcador inventado, sugerencia de nombre, «No ocultar», carga de lista con formato de tienda, registro, política, recarga con datos guardados y teclado en pestañas; 0 errores de consola. Esa revisión encontró y corrigió un desborde de 162 px a 375 px de ancho y un plural mal formado.",
-   "compuerta": "pasa: 36 enlaces consultados hoy, 3 propuestas con jurado, PROPUESTAS.md actualizado, 47 pruebas de lógica y 19 de interfaz, demo revisada en navegador; corrida de 19 minutos"
+   "estado": "publicada",
+   "enlaces_investigacion": 55,
+   "minutos": 51,
+   "nota": "4 exploradores en paralelo y un quinto pase de verificación: la regla del DNI y el NIE se leyó en la página del Ministerio del Interior de España; el módulo 11 del RUT y el módulo 97 del IBAN solo en fuentes secundarias (anotado). Se revisaron las fichas de seis herramientas parecidas: ninguna combina español, RUT/DNI/NIE, restauración y uso sin instalar. 47 pruebas de lógica y 19 de interfaz pasan. Revisada en navegador sin interfaz sobre la demo publicada: ejemplo completo, reposición con marcadores alterados por el chat, aviso de marcador inventado, sugerencia de nombre, «No ocultar», carga de lista con formato de tienda, registro, política, recarga con datos guardados y teclado en pestañas; 0 errores de consola. Esa revisión encontró y corrigió un desborde de 162 px a 375 px de ancho y un plural mal formado. Fase 2 (04-12-2026): planillas por columna con reposición, PDF y Word, detector opcional de nombres medido en Chromium (8 de 11 nombres completos, 0 falsos positivos), inventario de IA, formación e informe mensual. La prueba en navegador con un Word real encontró y corrigió un error de la fase 1: en «Estimada Sra. Lucía Fernández» se ocultaba «Sra» y no el nombre. 67 pruebas de lógica, 31 de interfaz y 9 comprobaciones en Chromium.",
+   "compuerta": "pasa: 36 enlaces consultados hoy, 3 propuestas con jurado, PROPUESTAS.md actualizado, 47 pruebas de lógica y 19 de interfaz, demo revisada en navegador; corrida de 19 minutos",
+   "actualizada": "2026-12-04",
+   "compuerta_fase2": "pasa: corrida de continuación con 19 enlaces consultados hoy, PROPUESTAS.md actualizado, 67 pruebas de lógica, 31 de interfaz y 9 en Chromium; 32 minutos",
+   "minutos_fase2": 32
   }
  ]
 }

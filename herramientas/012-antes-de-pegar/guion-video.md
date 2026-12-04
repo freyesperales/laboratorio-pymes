@@ -21,3 +21,28 @@
 
 ---
 Notas para grabar: usar solo el ejemplo que trae la herramienta (datos inventados). No mostrar textos de clientes reales.
+
+---
+
+# Guion de video · Antes de Pegar, segunda parte: planillas y equipo (45 a 60 segundos)
+
+**0-3 s · Gancho (a cámara)**
+«¿Le pasaste a ChatGPT la planilla de tus clientes para que te la ordene? Va con todos sus correos y teléfonos.»
+
+**3-12 s · El problema**
+«Pasa mucho: exportas la planilla de la tienda, la subes y pides un resumen. Y en tu equipo cada uno usa la IA que quiere, con su cuenta personal.»
+
+**12-42 s · Demostración (pantalla)**
+«En Antes de Pegar ahora subes la planilla. Mira: te propone qué hacer con cada columna.»
+(Pantalla: pestaña Archivos, planilla de ejemplo, columnas Nombre, Correo y Teléfono marcadas para ocultar.)
+«Los nombres, correos y teléfonos pasan a marcadores; la comuna y los montos quedan. Descargas el Excel limpio y ese es el que le das a la IA.»
+(Pantalla: vista previa con marcadores y botón Descargar Excel limpio.)
+«Y aquí anotas qué herramientas de IA usa tu equipo y quién se formó. Te dice qué falta y te arma un informe del mes.»
+(Pantalla: Equipo e IA con pendientes; luego el informe mensual.)
+
+**42-55 s · Cierre**
+«Es gratis, no se instala y la planilla no sale de tu computador. Siempre revisa antes de pegar.»
+«Comenta HERRAMIENTA y te mando el enlace.»
+
+---
+Notas para grabar: usar solo la planilla y el equipo de ejemplo (datos inventados).

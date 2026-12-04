@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Antes de Pegar · oculta los datos de tus clientes antes de usar ChatGPT, Claude o Gemini</title>
-<meta name="description" content="Plataforma gratuita: pega el correo, el reclamo o el contrato, y Antes de Pegar cambia nombres, RUT, DNI, correos, teléfonos, direcciones, cuentas y tarjetas por marcadores. Llevas el texto limpio al chat de IA y, al volver, repone los datos en la respuesta. En español, para Chile y España, sin instalar nada y sin registro: el texto no sale de tu navegador.">
+<meta name="description" content="Plataforma gratuita: pega el correo, el reclamo o el contrato, y Antes de Pegar cambia nombres, RUT, DNI, correos, teléfonos, direcciones, cuentas y tarjetas por marcadores. Llevas el texto limpio al chat de IA y, al volver, repone los datos en la respuesta. También limpia planillas por columna, PDF y Word, y lleva el inventario de herramientas de IA y la formación del equipo con un informe mensual. En español, para Chile y España, sin instalar nada y sin registro: el texto no sale de tu navegador.">
 <meta name="theme-color" content="#1f3a8a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="estilo.css">
@@ -21,14 +21,17 @@
     <li><span class="paso-n">2</span><b>Pregunta.</b> Pega esa versión en ChatGPT, Claude, Gemini o Copilot.</li>
     <li><span class="paso-n">3</span><b>Repón.</b> Trae la respuesta y recupera los datos reales.</li>
   </ol>
+  <p class="sub">También limpia <b>planillas</b> columna por columna, <b>PDF</b> y <b>Word</b>, y lleva el <b>inventario de herramientas de IA</b> y la <b>formación</b> de tu equipo, con un informe mensual para imprimir.</p>
 </header>
 
 <ol class="pasos" id="tabs" role="tablist" aria-label="Secciones"></ol>
 
 <main id="principal">
 <section id="v-limpiar" class="caja" role="tabpanel" aria-labelledby="t-limpiar"></section>
+<section id="v-archivos" class="caja" role="tabpanel" aria-labelledby="t-archivos" hidden></section>
 <section id="v-restaurar" class="caja" role="tabpanel" aria-labelledby="t-restaurar" hidden></section>
 <section id="v-lista" class="caja" role="tabpanel" aria-labelledby="t-lista" hidden></section>
+<section id="v-equipo" class="caja" role="tabpanel" aria-labelledby="t-equipo" hidden></section>
 <section id="v-registro" class="caja" role="tabpanel" aria-labelledby="t-registro" hidden></section>
 <section id="v-politica" class="caja" role="tabpanel" aria-labelledby="t-politica" hidden></section>
 </main>
@@ -37,7 +40,7 @@
 
 <section class="caja">
   <h2>Tus datos: respaldo y traslado</h2>
-  <p class="sub">Tu lista de nombres, tus ajustes y el registro de uso viven en este navegador. La llave de la sesión (qué marcador corresponde a qué dato) se borra al cerrar la pestaña. Descarga un respaldo para seguir en otro equipo.</p>
+  <p class="sub">Tu lista de nombres, tus ajustes, el registro de uso y el inventario del equipo viven en este navegador. La llave de la sesión (qué marcador corresponde a qué dato) se borra al cerrar la pestaña. Descarga un respaldo para seguir en otro equipo.</p>
   <div class="acc">
     <button class="b prim" id="ejemplo" type="button">Probar con un ejemplo</button>
     <button class="b" id="exp-json" type="button">Exportar respaldo (JSON)</button>

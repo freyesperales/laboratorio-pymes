@@ -12,8 +12,8 @@ function el(id) {
   };
 }
 const almacen = () => { const d = {}; return { getItem: k => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, removeItem: k => { delete d[k]; } }; };
-const win = { localStorage: almacen(), sessionStorage: almacen(), confirm: () => true, navigator: {}, location: { protocol: 'file:' }, setTimeout, clearTimeout, console,
-  document: { execCommand: () => true, querySelector: s => el(s), body: { classList: { add() {}, remove() {} }, appendChild() {} }, createElement: () => el('tmp' + Math.random()) } };
+const win = { XLSX: null, localStorage: almacen(), sessionStorage: almacen(), confirm: () => true, navigator: {}, location: { protocol: 'file:' }, setTimeout, clearTimeout, console,
+  document: { execCommand: () => true, querySelector: s => el(s), querySelectorAll: s => (win._marcados || []), head: { appendChild() {} }, body: { classList: { add() {}, remove() {} }, appendChild() {} }, createElement: () => el('tmp' + Math.random()) } };
 win.window = win; win.self = win;
 vm.createContext(win);
 vm.runInContext(fs.readFileSync(path.join(dir, 'logica.js'), 'utf8'), win);
@@ -22,7 +22,7 @@ const clic = (vista, datos) => el('#v-' + vista)._fire('click', { target: { clos
 const tab = v => el('#tabs')._fire('click', { target: { closest: () => ({ dataset: { v } }) } });
 const ok = (c, m) => { if (!c) { console.error('FALLA:', m); process.exitCode = 1; } else console.log('ok', m); };
 
-ok(el('#tabs').innerHTML.split('<li>').length - 1 === 5, 'cinco pestañas');
+ok(el('#tabs').innerHTML.split('<li>').length - 1 === 7, 'siete pestañas');
 ok(/Limpia el texto/.test(el('#v-limpiar').innerHTML), 'vista Limpiar pintada');
 el('#ejemplo').click();
 let h = el('#v-limpiar').innerHTML;
@@ -60,5 +60,43 @@ ok(!/<script>alert/.test(h) && /&lt;script&gt;/.test(h), 'el texto pegado se esc
 ok(/Camila Reyes/.test(h) && /Ocultar: es una persona/.test(h), 'sugerencia de nombre visible');
 clic('limpiar', { dataset: { sug: '0', t: 'PERSONA' } });
 ok(el('#v-limpiar').innerHTML.includes('[PERSONA_3]</mark> &lt;script'), 'aceptar sugerencia oculta el nombre');
+// Fase 2: archivos
+tab('archivos');
+ok(/Limpia planillas, PDF/.test(el('#v-archivos').innerHTML), 'vista Archivos pintada');
+clic('archivos', { id: 'arch-ej' });
+h = el('#v-archivos').innerHTML;
+ok(/Comentario/.test(h) && /value="BUSCAR" selected/.test(h) && /value="CORREO" selected/.test(h), 'archivos: propone modo por columna');
+el('#v-archivos')._fire('change', { target: { id: '', dataset: { col: '4' }, value: 'QUITAR' } });
+clic('archivos', { id: 'arch-limpiar' });
+h = el('#v-archivos').innerHTML;
+const vista = /Vista previa[\s\S]*?<\/table>/.exec(h)[0];
+ok(!/Oyarz|oyarzun|612 345|B12345674|48213/.test(vista) && /\[PERSONA_\d+\]/.test(vista), 'archivos: vista previa sin datos y sin la columna quitada');
+ok(/Se ocultaron 11 datos/.test(h), 'archivos: cuenta los datos ocultados');
+clic('archivos', { id: 'arch-copiar' });
+tab('registro');
+ok(/<b>2<\/b><span>textos limpiados este mes/.test(el('#v-registro').innerHTML), 'archivos: la copia queda en el registro');
+tab('restaurar');
+ok(/Martín Oyarzún/.test(el('#v-restaurar').innerHTML), 'la llave incluye los datos de la planilla');
+// Fase 2: equipo
+tab('equipo');
+ok(/Equipo e IA/.test(el('#v-equipo').innerHTML) && /Pendientes \(\d+\)/.test(el('#v-equipo').innerHTML), 'vista Equipo pintada');
+clic('equipo', { id: 'eq-ej' });
+h = el('#v-equipo').innerHTML;
+ok(/Herramientas de IA \(3\)/.test(h) && /Personas que usan IA \(3\)/.test(h) && /sin formación/.test(h), 'equipo de ejemplo cargado');
+el('#h-nombre').value = 'Copilot'; el('#h-uso').value = 'Planillas'; el('#h-resp').value = ''; el('#h-plan').value = 'EMPRESA'; el('#h-entrena').value = 'NO'; el('#h-datos').value = 'INTERNOS';
+clic('equipo', { id: 'h-agregar' });
+ok(/Herramientas de IA \(4\)/.test(el('#v-equipo').innerHTML), 'agregar herramienta');
+const est2 = JSON.parse(win.localStorage.getItem('lab012'));
+const luis = est2.equipo.personas.find(p => /Luis/.test(p.nombre));
+win._marcados = [{ dataset: { asis: luis.id } }];
+el('#fo-fecha').value = '2026-12-04'; el('#fo-tema').value = 'Uso de IA'; el('#fo-horas').value = '2';
+clic('equipo', { id: 'fo-agregar' });
+ok(!/sin formación/.test(el('#v-equipo').innerHTML), 'registrar formación quita el pendiente');
+tab('registro');
+h = el('#v-registro').innerHTML;
+ok(/Informe de uso responsable de IA/.test(h) && /Copilot/.test(h) && /3<\/b> de <b>3<\/b>/.test(h), 'informe mensual con inventario y formación');
+tab('politica');
+clic('politica', { id: 'pol-inv' });
+ok(/- ChatGPT\n- Gemini\n- Copilot/.test(el('#v-politica').innerHTML), 'política toma las herramientas autorizadas');
 el('#borrar').click();
 ok(win.localStorage.getItem('lab012') === null, 'borrar todo limpia el almacenamiento');

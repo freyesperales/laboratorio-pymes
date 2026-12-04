@@ -132,3 +132,68 @@ De las seis, ninguna combina español, RUT/DNI/NIE, restauración de los datos y
 - La llave (qué marcador es qué dato) vive en la pestaña y se borra al cerrarla. La lista de nombres sí se guarda en el navegador.
 - «Número largo» viene apagado: ocultaría números de pedido.
 - El registro guarda cuentas por tipo, nunca el texto.
+
+
+---
+
+# Corrida de continuación · viernes 04-12-2026 · fase 2 de 2
+
+Dos exploradores en paralelo (librerías y modelos para leer archivos en el navegador; gobernanza de IA en pymes y novedades normativas) y una verificación propia del texto del artículo 4 en el PDF oficial del DOUE. Todas las fuentes de esta tabla se abrieron hoy, 04-12-2026, salvo las marcadas.
+
+## Fuentes de esta corrida
+
+| # | URL | Fecha de la fuente | Qué aporta |
+|---|---|---|---|
+| 1 | https://www.boe.es/doue/2026/1744/L00001-00041.pdf | 24-07-2026 | Reglamento (UE) 2026/1744. Su punto 5 sustituye el art. 4 del Reglamento de IA: «adoptarán medidas para apoyar la promoción de la alfabetización en materia de IA» y «no exige […] un nivel específico». **Leído en el PDF oficial** (verificado por el orquestador, no solo por el explorador). Base del texto de la vista «Equipo e IA». |
+| 2 | https://www.boe.es/doue/2024/1689/L00001-00144.pdf | 12-07-2024 | Texto original del art. 4 («nivel suficiente de alfabetización») y aplicación desde el 02-02-2025 (art. 113). Sirve para explicar qué cambió. |
+| 3 | https://digital-strategy.ec.europa.eu/es/faqs/ai-literacy-questions-answers | 26-11-2026 | Preguntas frecuentes de la Comisión: no hace falta certificado y basta un registro interno de formaciones. La abrió el explorador; en la verificación propia respondió 504, así que **no se cita en la interfaz**. |
+| 4 | https://www.aepd.es/prensa-y-comunicacion/notas-de-prensa/la-aepd-publica-un-decalogo-para-delegar-tareas-en-asistentes | 27-10-2026 | Decálogo de la AEPD: usar solo asistentes autorizados, no vincular el correo de trabajo a cuentas personales y revisar si el proveedor entrena con los datos. Inspira los campos «autorizada», «plan» y «entrena». |
+| 5 | https://www.aepd.es/documento/anexo-implementacion-politica-iag-aepd.pdf | 11-12-2025 | Tabla de casos de uso de IA de la propia AEPD (caso, división, impacto, tipo de sistema). Es la plantilla oficial más cercana a un inventario; está pensada para la agencia, no para pymes. |
+| 6 | https://www.g-talent.net/blogs/recursos-humanos/inventario-herramientas-ia-empresas-espana-2026-ai-act | 24-07-2026 | Inventario con ocho columnas (herramienta, área, finalidad, datos, riesgo, revisión humana, transparencia, formación requerida). No registra la formación recibida ni si el proveedor entrena con lo escrito: ese es el hueco que cubre la fase 2. Divulgación comercial. |
+| 7 | https://www.comparethecloud.net/articles/ai-acceptable-use-policy-small-uk-business-free-template-checklist | 27-02-2026 | Plantilla del Reino Unido: anotar el plan de cada herramienta porque el gratuito y el de empresa tratan distinto los datos; formación al entrar y repaso anual. Respalda el aviso de «más de un año». |
+| 8 | https://docs.sheetjs.com/docs/getting-started/installation/standalone | sin fecha | SheetJS 0.20.3 es la versión actual y su CDN oficial es la fuente autorizada. |
+| 9 | https://cdnjs.com/libraries/xlsx | sin fecha | cdnjs solo tiene xlsx 0.18.5. jsDelivr también resuelve a 0.18.5 (API de jsDelivr). Por eso SheetJS va copiado en `vendor/`. |
+| 10 | https://advisories.gitlab.com/npm/xlsx/CVE-2024-22363/ | 05-04-2024 (act. 19-09-2025) | Falla de denegación de servicio en xlsx anterior a 0.20.2. Descarta la 0.18.5. |
+| 11 | https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/ | sin fecha | pdf.js 6.5.438 solo trae módulos `.mjs` (`pdf.min.mjs` y `pdf.worker.min.mjs`). Se cargan con huella SRI comprobada y como módulo. |
+| 12 | https://cdn.jsdelivr.net/npm/mammoth@1.13.0/ | sin fecha | mammoth 1.13.0 trae `mammoth.browser.min.js` para leer Word en el navegador. |
+| 13 | https://huggingface.co/nationaldesignstudio/rampart | sin fecha | Modelo de 14,7 MB (medido: 14.693.379 bytes) para tapar datos personales antes de enviarlos a un asistente; cubre español, separa nombre y apellido; licencia CC BY 4.0. Su 98,84 % en español lo informa el propio autor. |
+| 14 | https://huggingface.co/Xenova/bert-base-multilingual-cased-ner-hrl/tree/main/onnx | sin fecha | El modelo propuesto en la fase 1 existe, pero su versión más chica pesa 178 MB. Descartado frente a rampart. |
+| 15 | https://github.com/huggingface/transformers.js/releases | 28 oct (año no visible) | Transformers.js 4.3.2, la versión que se fija. |
+| 16 | https://presidio.dataprivacystack.org/supported_entities/ | sin fecha | Presidio reconoce NIF, NIE y pasaporte españoles, pero nada de Chile, y corre en Python. Confirma el hueco del RUT en el navegador. |
+| 17 | https://threatlabs.netskope.com/reports/2026/cloud-and-threat-report-2026 | 2026 (datos oct-2024 a oct-2025) | Fabricante de seguridad: 223 infracciones de datos al mes por organización al usar IA generativa y 47 % de uso con cuentas personales. Señal, no estudio independiente. |
+| 18 | https://www.constructiondive.com/news/contractors-shadow-ai-employees-cybersecurity/876169/ | 02-12-2026 | Encuesta a 125 directivos de construcción en EE. UU.: 62 % vio uso de IA no autorizada con información de clientes. Muestra pequeña y de un sector. |
+| 19 | https://sede.agenciatributaria.gob.es/Sede/iva/novedades-iva/novedades-normativa-2026/orden-hac-1028-2026-2-electronica.html | 26-11-2026 | Calendario de la factura electrónica entre empresas: 06-10-2027 (más de 8 millones de euros) y 06-10-2028 (resto). Alimenta la idea «Plazo Verifactu» en PROPUESTAS.md. |
+
+**Sin verificar (no se usa como base):** la Ley 21.855 de Chile, que según [Diario Constitucional](https://www.diarioconstitucional.cl/legislativo/publican-ley-que-posterga-la-entrada-en-vigor-de-la-normativa-sobre-proteccion-de-datos-personales) (26-11-2026) posterga la Ley 21.719 al 15-10-2027, no se contrastó en BCN ni en el Diario Oficial; el estado del proyecto de ley de IA en senado.cl (error 403); la convalidación del Real Decreto-ley 43/2026.
+
+## Medición del detector de nombres (hecha en esta corrida)
+
+Prueba en Chromium sin interfaz, con Transformers.js 4.3.2 desde jsDelivr y el modelo `nationaldesignstudio/rampart` (pesos `q4`, el único que publica), sobre 12 frases de pymes con 11 nombres inventados de Chile y España.
+
+| Resultado | Cantidad |
+|---|---|
+| Nombres encontrados completos | 8 de 11 (Camila Fuentes, Jorge Arancibia Soto, Lucía Fernández, Pablo Martín, Antonia, Rodrigo, Juan Carlos Muñoz, Marta Sánchez Gil) |
+| Encontrados a medias | 2 (de «María José Ugarte» solo el apellido; de «Francisca Rojas» solo el nombre) |
+| No encontrados | 1 (Ignacio Pérez) |
+| Falsos positivos | 0 (ni productos, ni ciudades, ni «Equipo de Ventas») |
+| Primera carga | 159 s sin aceleración gráfica (descarga más preparación) |
+| Tiempo por frase | 143 ms |
+
+**Decisión:** se ofrece apagado, como detector **experimental** que solo agrega sugerencias; nunca oculta por su cuenta. Su aporte real son los nombres sueltos («Antonia», «Rodrigo») que las reglas no pueden ver. El modelo de 178 MB se descartó por tamaño.
+
+## Lo que encontró la verificación en navegador
+
+La prueba con un Word real («Estimada Sra. Lucía Fernández:») mostró un error de la fase 1: el saludo «Estimada» tomaba «Sra» como nombre, lo ocultaba y dejaba el nombre real a la vista. Además, la lista de palabras que no son nombres tenía tildes y nunca coincidía con el texto normalizado. Ambos se corrigieron, con prueba.
+
+## Decisiones de la fase 2
+- SheetJS se sirve desde la propia plataforma (`vendor/`, Apache 2.0): las copias de jsDelivr y cdnjs son la 0.18.5, vulnerable.
+- pdf.js, mammoth y Transformers.js se descargan solo cuando se usan, con su huella SRI comprobada antes de ejecutarlos.
+- Las planillas usan la misma llave que los textos: una respuesta del chat que mezcle texto y planilla se repone igual.
+- Una columna marcada con un tipo cambia la celda entera por un marcador; si la celda coincide con un nombre de tu lista, conserva el marcador de tu lista.
+- El riesgo de cada herramienta es un criterio propio, explicado en pantalla; el informe aclara que no certifica cumplimiento.
+- El artículo 4 se cita con el texto del Reglamento (UE) 2026/1744 leído en el PDF oficial. Lo de la Comisión sobre el registro interno queda en esta investigación, no en la interfaz, porque la página no cargó en la verificación propia.
+
+## Ideas nuevas para PROPUESTAS.md
+- **Plazo Verifactu**, actualizada con el calendario de la Orden HAC/1028/2026.
+- **Ley 21.719 en 10 preguntas (Chile)**: autodiagnóstico para pymes, pendiente de confirmar la postergación en BCN.
+- **¿Lo etiqueto?**: guía sobre cuándo el contenido generado con IA debe ir marcado; la obligación del art. 50.2 recae en los proveedores de los sistemas, no en la pyme que solo usa la herramienta (lectura propia, sin verificar).

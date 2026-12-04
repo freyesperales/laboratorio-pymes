@@ -256,6 +256,149 @@ t('respaldo: archivos ajenos, dañados o con valores raros', () => {
   const r = P.leerRespaldo(JSON.stringify({ app: 'antes-de-pegar', diccionario: [{ termino: 5 }, { termino: 'Ana Rojas', tipo: 'INVENTADO' }], ajustes: { pais: 'FR', tipos: { CORREO: 'no' } }, registro: [null, { fecha: 1 }] }));
   assert.ok(r.ok); assert.equal(r.estado.diccionario.length, 1); assert.equal(r.estado.diccionario[0].tipo, 'DATO'); assert.equal(r.estado.ajustes.pais, 'AMBOS'); assert.equal(r.estado.ajustes.tipos.CORREO, true); assert.equal(r.estado.registro.length, 0);
 });
+// Fase 2 · Tablas por columna
+t('tabla: encabezados reconocidos (con o sin tildes, en inglés y de tiendas)', () => {
+  assert.equal(P.tipoPorEncabezado('Teléfono'), 'TELEFONO'); assert.equal(P.tipoPorEncabezado('E-mail'), 'CORREO'); assert.equal(P.tipoPorEncabezado('RUT'), 'RUT');
+  assert.equal(P.tipoPorEncabezado('Billing First Name'), 'PERSONA'); assert.equal(P.tipoPorEncabezado('Razón social'), 'EMPRESA'); assert.equal(P.tipoPorEncabezado('Dirección de despacho'), 'DIRECCION');
+  assert.equal(P.tipoPorEncabezado('Monto'), null); assert.equal(P.tipoPorEncabezado(''), null);
+});
+t('tabla: sugiere el modo de cada columna', () => {
+  const a = P.analizarTabla(P.leerCSV(P.ejemploTabla()));
+  const m = Object.fromEntries(a.columnas.map(c => [c.nombre, c.modo]));
+  assert.deepEqual(m, { Nombre: 'PERSONA', Correo: 'CORREO', 'Teléfono': 'TELEFONO', Comuna: 'DEJAR', Pedido: 'DEJAR', Monto: 'DEJAR', Comentario: 'BUSCAR' });
+  assert.equal(a.filas, 3);
+});
+t('tabla: sin encabezado reconocible decide por el contenido', () => {
+  const f = [['x1', 'a@b.cl', '12.345.678-5'], ['x2', 'c@d.cl', '11.111.111-1'], ['x3', 'e@f.es', '6-K']];
+  const a = P.analizarTabla(f, { encabezado: false });
+  assert.deepEqual(a.columnas.map(c => c.modo), ['DEJAR', 'CORREO', 'RUT']);
+  const libre = P.analizarTabla([['nota'], ['Una nota muy larga que no trae datos pero podría nombrar a alguien más adelante']]);
+  assert.equal(libre.columnas[0].modo, 'BUSCAR');
+});
+t('tabla: limpia por columna con una sola llave y repone', () => {
+  const f = P.leerCSV(P.ejemploTabla()), a = P.analizarTabla(f);
+  const modos = a.columnas.map(c => c.modo); modos[4] = 'QUITAR';
+  const r = P.limpiarTabla(f, modos);
+  assert.equal(r.filas[0].length, 6); assert.ok(!r.filas[0].includes('Pedido'));
+  assert.equal(r.filas[1][0], '[PERSONA_1]'); assert.equal(r.filas[1][1], '[CORREO_1]'); assert.equal(r.filas[1][3], 'Ñuñoa');
+  assert.ok(r.filas[1][5].includes('Sr. [PERSONA_2]')); assert.ok(r.filas[3][5].includes('[NIF_1]'));
+  const csv = P.aCSV(r.filas);
+  assert.ok(!/Rosario|oyarzun|612 345|B12345674|Arriagada/.test(csv));
+  assert.equal(r.total, 11); assert.deepEqual(r.conteos, { PERSONA: 4, CORREO: 3, TELEFONO: 3, NIF: 1 });
+  const back = P.restaurar(csv, r.mapa);
+  assert.ok(back.texto.includes('Rosario Valdivieso Pinto;rosario.valdivieso@correo-ejemplo.cl;+56 9 8765 4321'));
+  assert.equal(back.desconocidos.length, 0);
+});
+t('tabla: el mismo dato repetido usa el mismo marcador y los de tu lista conservan su marcador', () => {
+  const dic = []; P.agregarTermino(dic, 'Ana Rojas', 'PERSONA');
+  const f = [['Cliente', 'Nota'], ['Ana Rojas', 'Llamar a Ana Rojas'], ['ana rojas', 'ok'], ['Pedro Soto', '']];
+  const r = P.limpiarTabla(f, ['PERSONA', 'BUSCAR'], { diccionario: dic });
+  assert.equal(r.filas[1][0], '[PERSONA_1]'); assert.equal(r.filas[1][1], 'Llamar a [PERSONA_1]'); assert.equal(r.filas[2][0], '[PERSONA_1]');
+  assert.equal(r.filas[3][0], '[PERSONA_2]'); assert.equal(r.filas[3][1], '');
+});
+t('tabla: modos inválidos se tratan como DEJAR y filas cortas no fallan', () => {
+  const r = P.limpiarTabla([['a', 'b'], ['1'], ['2', 'x@y.cl', 'extra']], ['HACKEO', 'CORREO']);
+  assert.deepEqual(r.filas[1], ['1', '', '']); assert.deepEqual(r.filas[2], ['2', '[CORREO_1]', 'extra']);
+});
+t('tabla: continúa la llave de la sesión', () => {
+  const prev = L('Escribir a a@b.cl').mapa;
+  const r = P.limpiarTabla([['correo'], ['z@z.cl'], ['a@b.cl']], ['CORREO'], { mapa: prev });
+  assert.equal(r.filas[1][0], '[CORREO_2]'); assert.equal(r.filas[2][0], '[CORREO_1]');
+});
+t('texto de PDF y Word: orden y fragmentos', () => {
+  assert.equal(P.ordenarTextoExtraido('Hola  \r\n\r\n\r\n\r\nmun-\ndo final \n'), 'Hola\n\nmundo final');
+  const items = [{ str: 'Estimada', transform: [1, 0, 0, 1, 0, 700] }, { str: 'Sra. Rojas', transform: [1, 0, 0, 1, 60, 700] }, { str: 'RUT 12.345.678-5', transform: [1, 0, 0, 1, 0, 680] }, { foo: 1 }];
+  assert.equal(P.unirFragmentosPdf(items), 'Estimada Sra. Rojas\nRUT 12.345.678-5');
+  assert.equal(P.unirFragmentosPdf([{ str: 'a', hasEOL: true }, { str: 'b' }]), 'a\nb');
+});
+
+t('saludo seguido de tratamiento: oculta el nombre, no el tratamiento (error hallado en la prueba con Word, 04-12)', () => {
+  assert.equal(L('Estimada Sra. Lucía Fernández: hola').texto, 'Estimada Sra. [PERSONA_1]: hola');
+  assert.equal(L('Estimado Señor Juan Pérez').texto, 'Estimado Señor [PERSONA_1]');
+  assert.equal(L('Estimada Dra. Ana Díaz y Hola Paula Rojas').texto, 'Estimada Dra. [PERSONA_1] y Hola [PERSONA_2]');
+  assert.equal(L('Hola Señora, gracias').total, 0);
+});
+
+// Fase 2 · Detector opcional de nombres
+t('detector: une las piezas del modelo en palabras', () => {
+  const tk = [['B-GIVEN_NAME', 'cam'], ['B-GIVEN_NAME', '##ila'], ['O', 'de'], ['B-SURNAME', 'mu'], ['B-SURNAME', '##no'], ['B-SURNAME', '##z'], ['B-EMAIL', 'x'], ['B-GIVEN_NAME', 'a']].map(([entity, word]) => ({ entity, word }));
+  assert.deepEqual(P.palabrasNer(tk), ['camila', 'munoz']);
+  assert.deepEqual(P.palabrasNer(null), []);
+});
+t('detector: ubica los nombres en el texto con tildes y mayúsculas', () => {
+  const t = 'Quedamos con Rodrigo en Ñuñoa. Juan Carlos Muñoz pidió la devolución; rodrigo no vino.';
+  const u = P.ubicarNombres(t, ['rodrigo', 'juan', 'carlos', 'munoz', 'rodrigo']);
+  assert.deepEqual(u.map(x => x.texto), ['Rodrigo', 'Juan Carlos Muñoz']);
+  assert.equal(t.slice(u[1].ini, u[1].fin), 'Juan Carlos Muñoz');
+  assert.deepEqual(P.ubicarNombres('María de la Fuente llamó', ['maria', 'fuente']).map(x => x.texto), ['María de la Fuente']);
+});
+t('detector: solo suma sugerencias nuevas', () => {
+  const dic = []; P.agregarTermino(dic, 'Ana Rojas', 'PERSONA');
+  const t = 'Necesito responder a Antonia y a Ana Rojas. Escribe Estimado Sr. Pedro Soto.';
+  const r = L(t, { diccionario: dic, ajustes: AJ({ excepciones: ['Paula'] }) });
+  const n = P.sumarSugerenciasNer(r, t, P.ubicarNombres(t, ['antonia', 'ana', 'rojas', 'pedro', 'soto']), dic, AJ({ excepciones: ['Paula'] }));
+  assert.equal(n, 1); assert.equal(r.sugerencias.at(-1).texto, 'Antonia'); assert.equal(r.sugerencias.at(-1).origen, 'modelo');
+  assert.equal(P.sumarSugerenciasNer(r, t, P.ubicarNombres(t, ['antonia']), dic, AJ()), 0);
+});
+t('detector: viene apagado y su ajuste va en el respaldo', () => {
+  assert.equal(P.ajustesVacios().ner, false);
+  const aj = AJ(); aj.ner = true;
+  assert.equal(P.leerRespaldo(P.respaldo({ diccionario: [], registro: [], ajustes: aj }, '2026-12-04')).estado.ajustes.ner, true);
+  assert.equal(P.leerRespaldo(JSON.stringify({ app: 'antes-de-pegar', diccionario: [], ajustes: { ner: 'si' } })).estado.ajustes.ner, false);
+});
+
+// Fase 2 · Equipo
+t('equipo: valores sanos por defecto y saneo', () => {
+  const h = P.herramientaIA({ nombre: '  ChatGPT ', plan: 'RARO', entrena: 5, datos: 'x', revisada: '2026-13' });
+  assert.equal(h.nombre, 'ChatGPT'); assert.equal(h.plan, 'NOSE'); assert.equal(h.entrena, 'NOSE'); assert.equal(h.datos, 'LIMPIOS'); assert.equal(h.revisada, ''); assert.equal(h.autorizada, true);
+  const f = P.formacion({ fecha: '2026-11-20', tema: 'IA', horas: '1.25', asistentes: ['a', 3] });
+  assert.equal(f.horas, 1.3); assert.deepEqual(f.asistentes, ['a']);
+});
+t('equipo: riesgo por herramienta', () => {
+  const R = x => P.riesgoHerramienta(P.herramientaIA(Object.assign({ nombre: 'X' }, x))).nivel;
+  assert.equal(R({ autorizada: false, plan: 'EMPRESA', entrena: 'NO', datos: 'NINGUNO' }), 'alto');
+  assert.equal(R({ datos: 'TODO', entrena: 'SI' }), 'alto'); assert.equal(R({ datos: 'TODO', entrena: 'NOSE' }), 'alto');
+  assert.equal(R({ datos: 'TODO', entrena: 'NO' }), 'medio'); assert.equal(R({ plan: 'GRATIS', entrena: 'NOSE', datos: 'LIMPIOS' }), 'medio');
+  assert.equal(R({ plan: 'EMPRESA', entrena: 'NO', datos: 'INTERNOS' }), 'bajo'); assert.equal(R({ plan: 'PAGO', entrena: 'NO', datos: 'LIMPIOS' }), 'bajo');
+});
+t('equipo: pendientes ordenados por nivel y por antigüedad', () => {
+  const e = P.ejemploEquipo(), p = P.pendientesEquipo(e, '2026-12-04');
+  assert.equal(p[0].nivel, 'alto'); assert.ok(p.some(x => /Luis.*no tiene formación/.test(x.texto)));
+  assert.ok(!p.some(x => /Ana.*formación/.test(x.texto)));
+  assert.ok(P.pendientesEquipo(e, '2028-01-01').some(x => /Ana.*más de un año/.test(x.texto)));
+  assert.ok(P.pendientesEquipo(e, '2028-01-01').some(x => /Gemini.*más de un año/.test(x.texto)));
+  assert.equal(P.pendientesEquipo(P.equipoVacio(), '2026-12-04').length, 2);
+});
+t('equipo: CSV de herramientas y de formación', () => {
+  const e = P.ejemploEquipo();
+  const h = P.exportarHerramientasCSV(e); assert.ok(h.includes('ChatGPT;Responder correos y reclamos;Ana (ventas);Gratis o personal;No sé;Solo textos limpiados (con marcadores);Sí;;medio'));
+  const f = P.exportarFormacionCSV(e); assert.equal(f.trim().split('\r\n').length, 3); assert.ok(f.includes('2026-11-20;Qué no se pega'));
+});
+t('equipo: importar herramientas desde CSV sin duplicar', () => {
+  const e = P.equipoVacio();
+  let r = P.importarHerramientas('Herramienta;Uso;Responsable\nChatGPT;Correos;Ana\nCopilot;Planillas;\n', e);
+  assert.equal(r.agregadas, 2); assert.equal(e.herramientas[0].uso, 'Correos');
+  r = P.importarHerramientas('chatgpt\nNotion AI\n', e); assert.equal(r.agregadas, 1); assert.equal(r.repetidas, 1);
+});
+t('equipo: va en el respaldo y descarta asistentes que no existen', () => {
+  const e = P.ejemploEquipo(); e.formaciones[0].asistentes.push('fantasma');
+  const r = P.leerRespaldo(P.respaldo({ diccionario: [], registro: [], equipo: e }, '2026-12-04'));
+  assert.ok(r.ok); assert.equal(r.estado.equipo.herramientas.length, 3); assert.equal(r.estado.equipo.personas.length, 3); assert.equal(r.estado.equipo.formaciones[0].asistentes.length, 2);
+  const viejo = P.leerRespaldo(JSON.stringify({ app: 'antes-de-pegar', version: 1, diccionario: [] }));
+  assert.ok(viejo.ok); assert.deepEqual(viejo.estado.equipo, P.equipoVacio());
+});
+t('informe mensual: cuentas del mes, sin datos de clientes y escapado', () => {
+  const e = P.ejemploEquipo(); e.herramientas[0].nombre = 'Chat <script>';
+  const reg = [P.entradaRegistro('2026-11-03T10:00', 'Claude', { RUT: 2, PERSONA: 1 }, 100), P.entradaRegistro('2026-11-09T10:00', 'ChatGPT', { CORREO: 1 }, 50), P.entradaRegistro('2026-10-30T10:00', 'Claude', { RUT: 9 }, 50)];
+  const est = { registro: reg, equipo: e, politica: { negocio: 'Taller Norte' } };
+  const d = P.datosInforme(est, '2026-11', '2026-12-04');
+  assert.equal(d.uso.limpiezas, 2); assert.equal(d.uso.datos, 4); assert.equal(d.formadas, 2); assert.equal(d.personas, 3); assert.equal(d.horasMes, 3); assert.equal(d.riesgos.alto, 1);
+  const html = P.informeHTML(est, '2026-11', '2026-12-04');
+  assert.ok(html.includes('noviembre de 2026')); assert.ok(html.includes('Taller Norte')); assert.ok(html.includes('<b>2</b> textos limpiados'));
+  assert.ok(!html.includes('<script>')); assert.ok(html.includes('Chat &lt;script&gt;'));
+  assert.ok(html.includes('No certifica el cumplimiento'));
+  assert.ok(P.informeHTML({ registro: [], politica: {} }, '2026-12', '2026-12-04').includes('<b>0</b> textos limpiados'));
+});
 t('htmlSeguro', () => { assert.equal(P.htmlSeguro('<b a="1">&\'</b>'), '&lt;b a=&quot;1&quot;&gt;&amp;&#39;&lt;/b&gt;'); });
 
 console.log('\n' + n + ' pruebas pasan');

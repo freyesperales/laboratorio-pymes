@@ -166,3 +166,13 @@ td.orig{white-space:normal;max-width:22em}
 .guia li{border:1px solid var(--borde);border-radius:12px;padding:10px 12px;background:#fbfcfa;font-size:.9rem}
 @media print{body.imprimiendo .cont>*:not(main),body.imprimiendo main>section:not(#v-politica),body.imprimiendo #v-politica>*:not(pre){display:none!important}body.imprimiendo #v-politica{display:block!important}}
 .tabla{position:relative}
+.t-alto{color:var(--mal)}.t-medio{color:var(--amb)}.t-bajo{color:var(--ok)}
+ul.pend{list-style:none;padding:0;margin:6px 0}ul.pend li{border:1px solid var(--borde);border-left:5px solid var(--borde);border-radius:8px;padding:6px 10px;margin-top:6px;font-size:.9rem}
+ul.pend li.alto{border-left-color:var(--mal)}ul.pend li.medio{border-left-color:var(--amb)}ul.pend li.bajo{border-left-color:var(--ok)}
+fieldset.asist{border:1px solid var(--borde);border-radius:8px;margin:10px 0 0;padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 16px}fieldset.asist legend{font-size:.88rem;font-weight:600;padding:0 4px}
+label.check{display:inline-flex;align-items:center;gap:6px;font-weight:400;min-height:36px;margin:0}label.check input{width:auto;min-height:0}
+.tabla td select{min-width:9em;min-height:38px;padding:4px 6px;font-size:.82rem}
+.informe{border:1px solid var(--borde);border-radius:10px;padding:16px;margin-top:12px;background:#fff}.informe h2{font-size:1.1rem}.informe table{margin:6px 0 10px}.informe td,.informe th{white-space:normal;border:1px solid var(--borde)}
+.pie-inf{font-size:.82rem;color:var(--suave);margin-top:14px}
+@media print{body.imprimiendo-informe .cont>*:not(main),body.imprimiendo-informe main>section:not(#v-registro),body.imprimiendo-informe #v-registro>*:not(#informe){display:none!important}body.imprimiendo-informe #v-registro{display:block!important;border:0;padding:0}body.imprimiendo-informe #informe{border:0;padding:0}}
+.informe{overflow-x:auto}.informe td,.informe th{overflow-wrap:normal;word-break:normal;min-width:6.5em}
