@@ -1,5 +1,5 @@
 {
- "ultimo_numero": 12,
+ "ultimo_numero": 13,
  "herramientas": [
   {
    "n": 1,
@@ -201,6 +201,22 @@
    "actualizada": "2026-12-04",
    "compuerta_fase2": "pasa: corrida de continuación con 19 enlaces consultados hoy, PROPUESTAS.md actualizado, 67 pruebas de lógica, 31 de interfaz y 9 en Chromium; 32 minutos",
    "minutos_fase2": 32
+  },
+  {
+   "n": 13,
+   "fecha": "2026-12-07",
+   "nombre": "Foto a Medida",
+   "slug": "013-foto-a-medida",
+   "gancho": "Sube el archivo de productos de tu tienda y te dice qué fotos dejará de mostrar Google desde el 31-01-2027 por medir menos de 500 × 500 px; después te las deja a la medida, con el producto bien encuadrado, sin subirlas a ningún lado.",
+   "categoria": "Catálogo y comercio",
+   "tipo": "nueva",
+   "fases": "1/2",
+   "demo_url": "https://freyesperales.github.io/laboratorio-pymes/herramientas/013-foto-a-medida/",
+   "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/013-foto-a-medida",
+   "estado": "en-fases",
+   "enlaces_investigacion": 53,
+   "minutos": 19,
+   "nota": "4 exploradores en paralelo y 2 pases de verificación del orquestador (requisitos de imagen de Merchant Center, columnas de Shopify y WooCommerce, honorarios del SII y modelo 347 de la AEAT). Jurado: Foto a Medida 16, Resumen 347 15, Honorarios 2027 13. 37 pruebas de lógica y 25 comprobaciones en Chromium sin interfaz (ejemplo medido de verdad, informe, CSV, recarga, fotos locales, encuadre corregido al 85 %, ZIP válido, sin desborde a 390 px, respaldo, 0 errores de consola). Compuerta de profundidad: pasa."
   }
  ]
 }
