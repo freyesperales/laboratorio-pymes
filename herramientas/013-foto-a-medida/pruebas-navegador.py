@@ -52,6 +52,23 @@ with sync_playwright() as p:
     chequear(csv.count('\n') == 12 and 'Se ocultará' in csv, 'CSV del informe con 11 filas')
     pg.screenshot(path=os.path.join(SAL, 'informe-1200.png'), full_page=False)
 
+    # Fase 2: fichas
+    pg.click('#t-fichas')
+    kf = pg.locator('#v-fichas .kpi b').all_inner_texts()
+    print('   KPI fichas:', kf)
+    chequear(kf[0] == '5' and kf[1] == '4' and kf[2] == '2' and kf[3] == '1 de 8', 'KPI de fichas del ejemplo')
+    tf = pg.inner_text('#v-fichas')
+    chequear('dígito de control' in tf and 'uso interno' in tf and 'notación científica' in tf and 'Sin precio' in tf, 'errores de GTIN y precio visibles')
+    pg.click('button[data-ffiltro=todas]')
+    tf = pg.inner_text('#v-fichas')
+    chequear('mayúsculas' in tf and 'texto promocional' in tf and 'identifier_exists' in tf, 'avisos de título e identificadores')
+    with pg.expect_download() as d: pg.click('button[data-accion=fcsv]')
+    fcsv = open(d.value.path(), encoding='utf-8-sig').read()
+    chequear('Nada que corregir' in fcsv and 'GTIN' in fcsv, 'CSV de fichas descargado')
+    pg.select_option('#f-moneda', 'EUR')
+    chequear(pg.locator('#f-moneda').input_value() == 'EUR', 'cambio de moneda')
+    pg.select_option('#f-moneda', 'CLP')
+
     # Historial guardado y persistencia al recargar
     pg.reload(); pg.wait_for_selector('#t-informe[aria-selected=true]')
     chequear('Mermelada' in pg.inner_text('#v-informe'), 'la última revisión sobrevive a la recarga')
@@ -84,18 +101,45 @@ with sync_playwright() as p:
     chequear(0.75 <= occ <= 0.90, 'encuadre corregido entre 75 % y 90 %')
     pg.screenshot(path=os.path.join(SAL, 'arreglar-1200.png'), full_page=False)
 
+    # Fase 2: archivo complementario con las fotos preparadas
+    pg.click('#t-archivo')
+    pg.fill('#base-url', 'https://mitienda.cl/fotos/'); pg.press('#base-url', 'Tab')
+    pg.wait_for_function("document.querySelector('#v-archivo').innerText.includes('mitienda.cl/fotos/mermelada.jpg')", timeout=5000)
+    with pg.expect_download() as d: pg.click('#bajar-tsv')
+    tsv = [l.split(chr(9)) for l in open(d.value.path(), encoding='utf-8').read().rstrip(chr(10)).split(chr(10))]
+    print('   TSV:', tsv[0], len(tsv) - 1, 'filas')
+    chequear(tsv[0] == ['id', 'image_link', 'additional_image_link', 'gtin', 'condition'], 'TSV con encabezados de Merchant, sin precio por defecto')
+    fila = {f[0]: dict(zip(tsv[0], f)) for f in tsv[1:]}
+    chequear(fila.get('MER-250', {}).get('image_link') == 'https://mitienda.cl/fotos/mermelada.jpg', 'foto nueva de la mermelada en el TSV')
+    chequear(fila.get('POL-M', {}).get('condition') == 'new', 'condición traducida de la polera')
+    pg.check('input[data-attr=price]'); pg.check('input[data-attr=sale_price]')
+    pg.wait_for_function("document.querySelector('#v-archivo').innerText.includes('15990 CLP')", timeout=5000)
+    chequear('12990 CLP' in pg.inner_text('#v-archivo') and pg.locator('#v-archivo .nota.prob-aviso').count() >= 1, 'precio y oferta de la polera, con advertencia de valores fijos')
+    pg.uncheck('input[data-attr=price]'); pg.uncheck('input[data-attr=sale_price]')
+    chequear('TAB-40' not in fila, 'sin identifier_exists si no se confirma')
+    pg.check('#sin-id-no')
+    pg.wait_for_function("document.querySelector('#v-archivo').innerText.includes('TAB-40')", timeout=5000)
+    chequear(True, 'identifier_exists = no al confirmar')
+    pg.screenshot(path=os.path.join(SAL, 'archivo-1200.png'), full_page=False)
+    pg.click('#t-fichas'); pg.screenshot(path=os.path.join(SAL, 'fichas-1200.png'), full_page=False)
+
     # Teléfono: sin desborde horizontal
     pg.set_viewport_size({'width': 390, 'height': 844})
-    for v in ['catalogo', 'informe', 'arreglar', 'historial', 'reglas']:
+    for v in ['catalogo', 'informe', 'fichas', 'arreglar', 'archivo', 'historial', 'reglas']:
         pg.click('#t-' + v)
         ancho = pg.evaluate('document.documentElement.scrollWidth')
         chequear(ancho <= 392, 'sin desborde a 390 px en ' + v + ' (' + str(ancho) + ')')
     pg.click('#t-informe'); pg.screenshot(path=os.path.join(SAL, 'informe-390.png'), full_page=False)
+    pg.click('#t-fichas'); pg.screenshot(path=os.path.join(SAL, 'fichas-390.png'), full_page=False)
 
     # Respaldo: exportar e importar
     with pg.expect_download() as d: pg.click('#exp-json')
     resp = json.load(open(d.value.path(), encoding='utf-8'))
     chequear(resp['app'] == 'foto-a-medida' and len(resp['historial']) == 1 and resp['ajustes']['modo'] == 'cuadrado', 'respaldo JSON exportado')
+    chequear(resp['ajustes'].get('baseUrl') == 'https://mitienda.cl/fotos/' and resp['ajustes'].get('sinIdNo') is True and len(resp['ultimo'].get('fichas', [])) == 8, 'respaldo con fichas y opciones del archivo')
+    # Recarga: las fichas sobreviven sin el CSV original
+    pg.reload(); pg.click('#t-fichas')
+    chequear('1 de 8' in pg.inner_text('#v-fichas'), 'las fichas sobreviven a la recarga')
     b.close()
 
 chequear(not errores, 'sin errores en la consola: ' + '; '.join(errores))

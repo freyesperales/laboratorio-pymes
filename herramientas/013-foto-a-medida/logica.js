@@ -404,7 +404,7 @@
   }
 
   // ---------- Estado guardado ----------
-  function ajustesVacios() { return { objetivo: 1500, modo: 'escalar', calidad: 0.9 }; }
+  function ajustesVacios() { return { objetivo: 1500, modo: 'escalar', calidad: 0.9, moneda: 'CLP', idDesde: '', baseUrl: '', atributos: ['image_link', 'additional_image_link', 'gtin', 'condition'], sinIdNo: false }; }
   function estadoVacio() { return { version: 1, ajustes: ajustesVacios(), historial: [], ultimo: null }; }
   function entradaHistorial(nombre, plataforma, inf, fechaISO) {
     var k = inf.kpis;
@@ -430,6 +430,12 @@
       e.ajustes.objetivo = [500, 1000, 1500, 2000].indexOf(Number(a.objetivo)) >= 0 ? Number(a.objetivo) : 1500;
       e.ajustes.modo = a.modo === 'cuadrado' ? 'cuadrado' : 'escalar';
       e.ajustes.calidad = Math.min(1, Math.max(0.5, Number(a.calidad) || 0.9));
+      // Fase 2: moneda y opciones del archivo complementario
+      if (/^[A-Z]{3}$/.test(a.moneda || '')) e.ajustes.moneda = a.moneda;
+      if (a.idDesde === 'sku' || a.idDesde === 'id') e.ajustes.idDesde = a.idDesde;
+      if (typeof a.baseUrl === 'string' && /^https?:\/\//i.test(a.baseUrl) && a.baseUrl.length < 500) e.ajustes.baseUrl = a.baseUrl;
+      if (Array.isArray(a.atributos)) e.ajustes.atributos = a.atributos.filter(function (x) { return typeof x === 'string' && /^[a-z_]{2,30}$/.test(x); });
+      e.ajustes.sinIdNo = a.sinIdNo === true;
     }
     e.historial = Array.isArray(o.historial) ? o.historial.filter(function (x) { return x && typeof x.fecha === 'string' && typeof x.productos === 'number'; }) : [];
     if (o.ultimo && Array.isArray(o.ultimo.productos) && o.ultimo.medidas && typeof o.ultimo.medidas === 'object') e.ultimo = o.ultimo;

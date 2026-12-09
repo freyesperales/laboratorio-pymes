@@ -123,3 +123,61 @@ Corrida del lunes 07-12-2026. Cuatro exploradores en paralelo (necesidades y nor
 - **Fecha de inicio del 16 % de honorarios:** el SII no la indica; se asume el 01-01-2027 por la regla de 2026.
 - **CEPAL LC/TS.2026/122** sobre adopción de IA en Latinoamérica: la página dio 403.
 - **Foros (Reddit y comunidades de autónomos):** las búsquedas no devolvieron hilos; no se afirma nada sobre lo que se pregunta ahí.
+
+---
+
+# Fase 2 · corrida de continuación del miércoles 09-12-2026
+
+Dos exploradores en paralelo (reglas oficiales de Merchant Center y tendencias de la semana), uno de apoyo (columnas oficiales de Shopify y WooCommerce) y una comprobación del orquestador: las páginas de `gtin`, `title`, `availability` y fuentes complementarias se descargaron otra vez con `curl` y se buscaron en ellas las frases clave («Restricted ranges have the following prefixes: 02, 04, or 2», «Coupons… 05, 98 or 99», «1–150 characters», la obligación de `availability_date` y el complemento «Advanced data source management»). Todas las fuentes se abrieron hoy (09-12-2026).
+
+## Fuentes de la fase 2
+
+| # | URL | Fecha de la fuente | Qué aporta |
+|---|---|---|---|
+| 54 | https://support.google.com/merchants/answer/6324461?hl=en | sin fecha | **Oficial.** GTIN de 8, 12, 13 o 14 dígitos; dígito de control presente y correcto; rangos restringidos 02, 04 y 2; cupones 05, 98 y 99; ISBN-10 se convierte a ISBN-13 y UPC-E a UPC-A. Base de `revisarGtin`. |
+| 55 | https://support.google.com/merchants/answer/6324478?hl=en | sin fecha | **Oficial.** `identifier_exists`: `no` para productos sin identificadores (hechos a medida, artesanales); advertencia si hay evidencia de que sí tienen. |
+| 56 | https://support.google.com/merchants/answer/6324415?hl=en | sin fecha | **Oficial.** Título de 1 a 150 caracteres; sin mayúsculas de énfasis, símbolos, HTML ni texto promocional. |
+| 57 | https://support.google.com/merchants/answer/6324468?hl=en | sin fecha | **Oficial.** Descripción de 1 a 5.000 caracteres; sin enlaces, promociones ni mayúsculas de énfasis. |
+| 58 | https://support.google.com/merchants/answer/6324448?hl=en | sin fecha | **Oficial.** Disponibilidad: `in_stock`, `out_of_stock`, `preorder`, `backorder`; las dos últimas exigen `availability_date`. |
+| 59 | https://support.google.com/merchants/answer/6324371?hl=en | sin fecha | **Oficial.** Precio: número y moneda ISO 4217 (`15.00 USD`); 0 solo en suscripciones. |
+| 60 | https://support.google.com/merchants/answer/6324471?hl=en | sin fecha | **Oficial.** `sale_price` con el mismo formato y menor que `price`. |
+| 61 | https://support.google.com/merchants/answer/6324469?hl=en | sin fecha | **Oficial.** Condición `new`, `refurbished` o `used`; obligatoria en usados y reacondicionados. |
+| 62 | https://support.google.com/merchants/answer/6324351?hl=en | sin fecha | **Oficial.** Marca de 1 a 70 caracteres; obligatoria si hay una marca clara o si el comercio fabrica el producto. |
+| 63 | https://support.google.com/merchants/answer/6324482?hl=en | sin fecha | **Oficial.** MPN de 1 a 70 caracteres; obligatorio si no hay GTIN del fabricante. |
+| 64 | https://support.google.com/merchants/answer/6324484?hl=en | sin fecha | **Oficial.** `shipping` obligatorio en España, entre otros países (la lista no incluye a Chile). La herramienta no lo revisa: se configura en Merchant Center. |
+| 65 | https://support.google.com/merchants/answer/14990942?hl=en | sin fecha | **Oficial.** Fuente complementaria: requiere activar «Advanced data source management»; el id tiene que coincidir con la fuente principal; no agrega ni quita productos. |
+| 66 | https://support.google.com/merchants/answer/14989239?hl=en | sin fecha | **Oficial.** Archivo separado por tabuladores, primera fila con los nombres de los atributos, valores repetidos separados por coma. |
+| 67 | https://support.google.com/merchants/answer/6324370?hl=en | sin fecha | **Oficial.** Hasta 10 imágenes adicionales separadas por coma; una coma dentro de la URL va como %2C. |
+| 68 | https://help.shopify.com/es/manual/products/import-export/using-csv | sin fecha | **Oficial.** Columnas «Barcodes» (antes «Barcode», con prefijos `gtin:` o `upc:` y varios valores separados por punto y coma), «SKU», «Price», «Compare-at price», «Inventory quantity», «Continue selling when out of stock» (`deny`/`continue`), «Vendor», «Description», «Status», «Google Shopping / MPN» y «Google Shopping / Condition». |
+| 69 | https://woocommerce.com/document/product-csv-importer-exporter/ | sin fecha | **Oficial.** Columnas «GTIN, UPC, EAN, or ISBN», «Regular price», «Sale price», «In stock?» (1/0), «Stock», «Backorders allowed?» (1/0/notify), «Published» (1, 0, -1, 2). Sin columna de marca. |
+| 70 | https://www.facebook.com/business/help/686259348512056 | sin fecha | Requisitos de imagen de catálogos de Meta: **solo cargó el título** (segundo intento, tras el del 07-12). Siguen sin aplicarse. |
+| 71 | https://seroundtable.com/google-merchant-center-generate-your-shipping-policy-42669.html | 04-12-2026 | Merchant Center redacta con IA la política de envíos a partir del sitio (visto por un usuario, sin anuncio oficial). Alimenta la idea «Política de Envíos y Devoluciones». |
+| 72 | https://www.sii.cl/noticias/2026/291026noti01aav.htm | 29-10-2026 | **Oficial.** La Res. Ex. 144 exige campos nuevos en facturas y guías desde el 01-05-2027 e informar al SII antes del 31-01-2027 si el transporte es propio o de terceros. Refuerza la 010 (Guía Lista). |
+| 73 | https://www.cuatrecasas.com/es/latam/propiedad-intelectual/art/ley-posterga-proteccion-datos-personales | 23-11-2026 | La Ley 21.855 posterga la Ley 21.719 al 15-10-2027 (fuente secundaria; coincide con la fila del 04-12 en PROPUESTAS.md). |
+| 74 | https://www.cuatrecasas.com/es/latam/fiscalidad/art/rdl-43-2026-veri-factu | 25-11-2026 | El RDL 43/2026 lleva Verifactu y la factura electrónica B2B al 06-10-2028; convalidación pendiente. Coincide con la fila «Plazo Verifactu». |
+| 75 | https://news.ycombinator.com/show | consultada el 09-12-2026 | De 30 Show HN visibles, ninguno trata de facturas, comercio ni catálogos: sin señal directa para pymes esta semana. |
+
+Total de la fase 2: 22 fuentes consultadas hoy (75 en la plataforma).
+
+## ¿Algo cambia el plan?
+No. Las reglas oficiales confirman el alcance de la fase 2. Dos ajustes:
+- **Envíos fuera:** `shipping` se configura en Merchant Center y depende del país; revisarlo desde un CSV de tienda daría falsas alarmas. Queda como limitación declarada.
+- **Precio y disponibilidad fuera del archivo por defecto:** un archivo complementario subido una vez deja esos valores fijos y puede tapar los que la tienda manda al día. Se pueden marcar, con advertencia.
+
+## Ideas nuevas para PROPUESTAS.md (sin jurado completo)
+- **Política de Envíos y Devoluciones (Chile y España):** formulario por país que entrega el texto para la web y la tabla para Merchant Center, sin que una IA lea el sitio ([71](https://seroundtable.com/google-merchant-center-generate-your-shipping-policy-42669.html)). Falta verificar los plazos legales de desistimiento de cada país en fuentes oficiales.
+- La idea «Revisor de DTE para la Res. 144» que trajo un explorador ya está construida (010, Guía Lista); se anota el plazo del 31-01-2027 para informar el tipo de transporte como posible mejora.
+
+## Decisiones de diseño de la fase 2
+- **Una ficha por variante:** Merchant Center cuenta cada variante como un producto. Las filas de Shopify que solo traen una foto se saltan; las variantes heredan título, descripción y marca de la primera fila.
+- **Precio de comparación de Shopify:** si «Compare-at price» es mayor que «Price», el primero va como `price` y el segundo como `sale_price`.
+- **GTIN:** se valida con el algoritmo GS1 de módulo 10 y los rangos de la ayuda de Google; se reconocen la notación científica de Excel, el cero perdido de un UPC-A, el ISBN-10 y el UPC-E, y se convierten cuando el resultado es válido.
+- **`identifier_exists = no` solo con confirmación:** Google advierte si un producto con código lo declara sin código; la herramienta lo envía solo si el usuario confirma que sus productos sin GTIN ni MPN no tienen código de fabricante.
+- **Archivo sin BOM, en inglés y con la lista completa de adicionales:** el primer encabezado tiene que ser exactamente `id`; `additional_image_link` se reemplaza entero, así que va con todas las fotos y las preparadas en su lugar.
+- **El id es elegible (catálogo o SKU)** y la vista advierte que las aplicaciones que conectan Shopify o WooCommerce con Google ponen su propio id.
+
+## Sin verificar (fase 2)
+- Si Merchant Center acepta encabezados en español en un archivo complementario (los ejemplos de Google están en inglés; se usa inglés).
+- Qué hace Google con una celda vacía en un archivo complementario. La herramienta omite las filas sin cambios y deja vacía solo la celda que no tiene valor de origen.
+- El formato exacto del id que pone la aplicación de Google para Shopify (no se buscó en la documentación oficial; por eso el id es elegible y hay advertencia).
+- Requisitos de imagen de Meta (ver 70).

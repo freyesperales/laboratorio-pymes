@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Foto a Medida · revisa las fotos de tu catálogo antes de que Google las esconda</title>
-<meta name="description" content="Plataforma gratuita: sube el archivo de productos de Shopify, WooCommerce, Google Merchant Center o tu planilla y Foto a Medida mide cada foto. Te dice qué productos dejarán de mostrar su imagen en Google desde el 31 de enero de 2027 por medir menos de 500 × 500 píxeles, y deja tus fotos a la medida, con el producto bien encuadrado, sin subirlas a ningún servidor. En español, sin registro.">
+<meta name="description" content="Plataforma gratuita: sube el archivo de productos de Shopify, WooCommerce, Google Merchant Center o tu planilla y Foto a Medida mide cada foto y revisa cada ficha (GTIN, título, precio, disponibilidad). Te dice qué productos dejarán de mostrar su imagen en Google desde el 31 de enero de 2027 por medir menos de 500 × 500 píxeles, y deja tus fotos a la medida, con el producto bien encuadrado, sin subirlas a ningún servidor. En español, sin registro.">
 <meta name="theme-color" content="#0f5c4a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="estilo.css">
@@ -14,12 +14,13 @@
 <div class="cont">
 <header>
   <h1>Foto a Medida</h1>
-  <p>Desde el <b>31 de enero de 2027</b>, Google Merchant Center deja de mostrar las fotos de productos que midan <b>menos de 500 × 500 píxeles</b>, en todas las categorías. Sube el archivo de productos de tu tienda y Foto a Medida <b>mide cada foto</b>, te dice <b>qué productos se quedarían sin imagen</b> y deja tus fotos a la medida, con el producto bien encuadrado.</p>
+  <p>Desde el <b>31 de enero de 2027</b>, Google Merchant Center deja de mostrar las fotos de productos que midan <b>menos de 500 × 500 píxeles</b>, en todas las categorías. Sube el archivo de productos de tu tienda y Foto a Medida <b>mide cada foto</b>, te dice <b>qué productos se quedarían sin imagen</b> y deja tus fotos a la medida, con el producto bien encuadrado. También revisa el resto de cada ficha (código de barras, título, precio, disponibilidad) y arma el <b>archivo complementario</b> para corregirlo en Merchant Center sin tocar tu tienda.</p>
   <span class="priv">🔒 Tu catálogo y tus fotos se procesan en este navegador: no se suben a ningún servidor</span><span class="cuenta" id="cuenta"></span>
   <ol class="guia" aria-label="Cómo funciona">
     <li><span class="paso-n">1</span><b>Sube tu catálogo.</b> Exportación de Shopify, WooCommerce, Merchant Center o tu planilla.</li>
     <li><span class="paso-n">2</span><b>Mide.</b> Ve qué fotos se ocultarán, cuáles pasan justo y cuáles no abren.</li>
-    <li><span class="paso-n">3</span><b>Arregla.</b> Arrastra tus fotos y descárgalas a la medida en un ZIP.</li>
+    <li><span class="paso-n">3</span><b>Revisa las fichas.</b> Código de barras, título, descripción, precio y disponibilidad, contra las reglas de Google.</li>
+    <li><span class="paso-n">4</span><b>Arregla.</b> Descarga tus fotos a la medida en un ZIP y el archivo complementario para Merchant Center.</li>
   </ol>
 </header>
 
@@ -28,7 +29,9 @@
 <main id="principal">
 <section id="v-catalogo" class="caja" role="tabpanel" aria-labelledby="t-catalogo"></section>
 <section id="v-informe" class="caja" role="tabpanel" aria-labelledby="t-informe" hidden></section>
+<section id="v-fichas" class="caja" role="tabpanel" aria-labelledby="t-fichas" hidden></section>
 <section id="v-arreglar" class="caja" role="tabpanel" aria-labelledby="t-arreglar" hidden></section>
+<section id="v-archivo" class="caja" role="tabpanel" aria-labelledby="t-archivo" hidden></section>
 <section id="v-historial" class="caja" role="tabpanel" aria-labelledby="t-historial" hidden></section>
 <section id="v-reglas" class="caja" role="tabpanel" aria-labelledby="t-reglas" hidden></section>
 </main>
@@ -48,10 +51,11 @@
 
 <footer>
   <p>Plataforma gratuita del Laboratorio Pymes de LAURA · <a href="https://laura.lat">laura.lat</a> · <a href="https://farp.dev">farp.dev</a> · <a href="https://wa.me/56999968482">¿Quieres que revisemos tu catálogo y tus campañas de Shopping? Escríbenos</a></p>
-  <p>🔒 Tus datos no salen de tu navegador. Para medir una foto que está en internet, tu navegador la descarga igual que cuando abres tu tienda; no pasa por ningún servidor nuestro. Foto a Medida no es una herramienta de Google: aplica los requisitos publicados en la <a href="https://support.google.com/merchants/answer/16989427?hl=es">ayuda de Merchant Center</a> (consultada el 07-12-2026). Agrandar una foto chica no le agrega detalle: si tienes el original, úsalo. Código abierto (MIT) en <a href="https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/013-foto-a-medida">GitHub</a>.</p>
+  <p>🔒 Tus datos no salen de tu navegador. Para medir una foto que está en internet, tu navegador la descarga igual que cuando abres tu tienda; no pasa por ningún servidor nuestro. Foto a Medida no es una herramienta de Google: aplica los requisitos publicados en la <a href="https://support.google.com/merchants/answer/16989427?hl=es">ayuda de Merchant Center</a> (consultada el 07-12-2026; las reglas de las fichas, el 09-12-2026). Agrandar una foto chica no le agrega detalle: si tienes el original, úsalo. Código abierto (MIT) en <a href="https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/013-foto-a-medida">GitHub</a>.</p>
 </footer>
 </div>
 <script src="logica.js"></script>
+<script src="fichas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

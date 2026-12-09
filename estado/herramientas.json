@@ -207,16 +207,22 @@
    "fecha": "2026-12-07",
    "nombre": "Foto a Medida",
    "slug": "013-foto-a-medida",
-   "gancho": "Sube el archivo de productos de tu tienda y te dice qué fotos dejará de mostrar Google desde el 31-01-2027 por medir menos de 500 × 500 px; después te las deja a la medida, con el producto bien encuadrado, sin subirlas a ningún lado.",
+   "gancho": "Sube el archivo de productos de tu tienda y te dice qué fotos dejará de mostrar Google desde el 31-01-2027 por medir menos de 500 × 500 px y qué fichas tienen el GTIN, el título o el precio mal; te deja las fotos a la medida y arma el archivo complementario para Merchant Center, sin subir nada a ningún lado.",
    "categoria": "Catálogo y comercio",
    "tipo": "nueva",
-   "fases": "1/2",
+   "fases": "2/2",
    "demo_url": "https://freyesperales.github.io/laboratorio-pymes/herramientas/013-foto-a-medida/",
    "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/013-foto-a-medida",
-   "estado": "en-fases",
-   "enlaces_investigacion": 53,
+   "estado": "publicada",
+   "enlaces_investigacion": 75,
    "minutos": 19,
-   "nota": "4 exploradores en paralelo y 2 pases de verificación del orquestador (requisitos de imagen de Merchant Center, columnas de Shopify y WooCommerce, honorarios del SII y modelo 347 de la AEAT). Jurado: Foto a Medida 16, Resumen 347 15, Honorarios 2027 13. 37 pruebas de lógica y 25 comprobaciones en Chromium sin interfaz (ejemplo medido de verdad, informe, CSV, recarga, fotos locales, encuadre corregido al 85 %, ZIP válido, sin desborde a 390 px, respaldo, 0 errores de consola). Compuerta de profundidad: pasa."
+   "nota": "4 exploradores en paralelo y 2 pases de verificación del orquestador (requisitos de imagen de Merchant Center, columnas de Shopify y WooCommerce, honorarios del SII y modelo 347 de la AEAT). Jurado: Foto a Medida 16, Resumen 347 15, Honorarios 2027 13. 37 pruebas de lógica y 25 comprobaciones en Chromium sin interfaz (ejemplo medido de verdad, informe, CSV, recarga, fotos locales, encuadre corregido al 85 %, ZIP válido, sin desborde a 390 px, respaldo, 0 errores de consola). Compuerta de profundidad: pasa.",
+   "fase2": {
+    "fecha": "2026-12-09",
+    "minutos": 16,
+    "enlaces": 22,
+    "nota": "Corrida de continuación: 2 exploradores (reglas oficiales de Merchant Center y tendencias) y 1 de apoyo (columnas de Shopify y WooCommerce), más comprobación del orquestador con curl sobre las páginas de gtin, title, availability y fuentes complementarias. Vistas Fichas y Archivo para Merchant; 26 pruebas nuevas de lógica (63 en total) y 40 comprobaciones en Chromium sin interfaz, 0 errores de consola. Compuerta de profundidad: pasa."
+   }
   }
  ]
 }

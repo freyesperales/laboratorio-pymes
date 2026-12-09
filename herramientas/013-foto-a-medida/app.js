@@ -1,9 +1,11 @@
 /* Foto a Medida · interfaz. Plataforma 013 del Laboratorio Pymes. */
 (function () {
   'use strict';
-  var F = window.FotoAMedida, h = F.htmlSeguro, R = F.REGLAS;
+  var F = window.FotoAMedida, X = window.FotoAMedidaFichas, h = F.htmlSeguro, R = F.REGLAS;
   var CLAVE = 'lab013';
-  var VISTAS = [['catalogo', 'Catálogo'], ['informe', 'Informe'], ['arreglar', 'Arreglar fotos'], ['historial', 'Historial'], ['reglas', 'Qué pide Google']];
+  var VISTAS = [['catalogo', 'Catálogo'], ['informe', 'Fotos'], ['fichas', 'Fichas'], ['arreglar', 'Arreglar fotos'], ['archivo', 'Archivo para Merchant'], ['historial', 'Historial'], ['reglas', 'Qué pide Google']];
+  // Fase 2: fichas de venta (una por variante) y sus columnas
+  var fic = { cf: null, lista: [] }, filtroFicha = 'error', limiteFicha = 60;
   var vista = 'catalogo';
   var est = F.estadoVacio();
   // Catálogo en curso: filas solo en memoria; productos y medidas se guardan como «último».
@@ -50,7 +52,7 @@
     pintarTabs(); pintar();
     if (foco) $('#t-' + v).focus();
   }
-  function pintar() { ({ catalogo: pintarCatalogo, informe: pintarInforme, arreglar: pintarArreglar, historial: pintarHistorial, reglas: pintarReglas })[vista](); }
+  function pintar() { ({ catalogo: pintarCatalogo, informe: pintarInforme, fichas: pintarFichas, arreglar: pintarArreglar, archivo: pintarArchivo, historial: pintarHistorial, reglas: pintarReglas })[vista](); }
   $('#tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) ir(b.dataset.v); });
   $('#tabs').addEventListener('keydown', function (e) {
     var i = VISTAS.map(function (x) { return x[0]; }).indexOf(vista), n = VISTAS.length;
@@ -68,6 +70,9 @@
     cat.plataforma = cat.cols.plataforma;
     cat.productos = F.productosDesdeTabla(filas, cat.cols);
     med = {};
+    leerFichas();
+    // Merchant Center y Meta traen su propio id; en Shopify y WooCommerce el id de Merchant suele salir de otra parte (ver la vista Archivo)
+    est.ajustes.idDesde = cat.plataforma !== 'merchant' && fic.cf.sku >= 0 ? 'sku' : 'id';
     if (cat.cols.imagen < 0 && cat.cols.adicionales < 0 && cat.cols.variante < 0) aviso('No encontré una columna de imágenes: elígela abajo.', true);
     return true;
   }
@@ -112,6 +117,7 @@
     } else if (t.dataset.col) {
       cat.cols[t.dataset.col] = Number(t.value);
       cat.productos = F.productosDesdeTabla(cat.filas, cat.cols); med = {};
+      leerFichas();
       pintarCatalogo();
     }
   });
@@ -123,9 +129,14 @@
     else if (id === 'parar' && midiendo) { midiendo.parar = true; }
   });
 
+  function leerFichas() {
+    if (!cat.filas) { fic = { cf: null, lista: [] }; return; }
+    fic.cf = X.detectarCamposFicha(cat.filas[0], cat.cols);
+    fic.lista = X.fichasDesdeTabla(cat.filas, cat.cols, fic.cf);
+  }
   function baseDemo() { return location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, ''); }
   function cargarEjemplo() {
-    cargarTexto(F.ejemploCSV(baseDemo()), 'ejemplo-shopify.csv');
+    cargarTexto(X.ejemploFichasCSV(baseDemo()), 'ejemplo-shopify.csv');
     ir('catalogo');
     aviso('Ejemplo cargado: una tienda inventada con 7 productos. Midiendo sus fotos…');
     medirTodo();
@@ -183,7 +194,7 @@
         var inf = F.informe(cat.productos, med);
         est.historial.push(F.entradaHistorial(cat.nombre, cat.plataforma, inf, hoy()));
         if (est.historial.length > 200) est.historial = est.historial.slice(-200);
-        est.ultimo = { nombre: cat.nombre, plataforma: cat.plataforma, productos: cat.productos, medidas: med };
+        est.ultimo = { nombre: cat.nombre, plataforma: cat.plataforma, productos: cat.productos, medidas: med, fichas: fic.lista, camposFicha: fic.cf };
         guardar();
         aviso(parado ? 'Medición detenida: el informe muestra lo medido hasta ahora.' : 'Listo: ' + inf.kpis.medidas + ' fotos medidas. ' + (inf.kpis.enRiesgo ? inf.kpis.enRiesgo + ' productos se quedarían sin foto principal.' : 'Ningún producto se queda sin foto principal.'));
         filtro = inf.kpis.enRiesgo || inf.kpis.porGravedad.adicional || inf.kpis.porGravedad.aviso ? 'problemas' : 'todos';
@@ -210,10 +221,10 @@
   }
   function pintarInforme() {
     var el = $('#v-informe');
-    if (!cat.productos.length) { el.innerHTML = '<h2>2. Informe</h2><p class="vacio">Todavía no has medido un catálogo.</p><div class="acc"><button class="b prim" type="button" data-ir="catalogo">Subir mi catálogo</button><button class="b" type="button" data-accion="ejemplo">Probar con un ejemplo</button></div>'; return; }
+    if (!cat.productos.length) { el.innerHTML = '<h2>2. Informe de fotos</h2><p class="vacio">Todavía no has medido un catálogo.</p><div class="acc"><button class="b prim" type="button" data-ir="catalogo">Subir mi catálogo</button><button class="b" type="button" data-accion="ejemplo">Probar con un ejemplo</button></div>'; return; }
     var inf = F.informe(cat.productos, med), k = inf.kpis, d = F.diasHasta(R.fechaExigencia, hoy());
     var lista = inf.productos.filter(pasaFiltro);
-    var x = '<h2>2. Informe de «' + h(cat.nombre) + '»</h2>' +
+    var x = '<h2>2. Fotos de «' + h(cat.nombre) + '»</h2>' +
       '<p class="sub">' + (d > 0 ? 'Faltan <b>' + d + ' días</b> para el 31-01-2027. ' : '') + 'Una foto «se ocultará» si su lado menor mide menos de 500 px. «Pasa justo» = cumple el mínimo pero está bajo los 1500 × 1500 px que Google recomienda.</p>' +
       '<div class="kpis">' +
       '<div class="kpi"><b>' + F.numero(k.enRiesgo) + '</b><span>productos sin foto principal visible (de ' + F.numero(k.productos) + ')</span></div>' +
@@ -264,7 +275,7 @@
   function necesita(f) { return !f.error && claseFoto(f) !== 'alta'; }
   function pintarArreglar() {
     var a = est.ajustes, emp = F.emparejar(cat.productos, fotos.map(function (f) { return f.nombre; }));
-    var x = '<h2>3. Arreglar fotos</h2>' +
+    var x = '<h2>4. Arreglar fotos</h2>' +
       '<p class="sub">Arrastra aquí las fotos de tus productos (o una carpeta completa). Foto a Medida mide cada una, revisa si el producto ocupa entre el 75 % y el 90 % de la imagen, y las deja a la medida en JPEG. <b>No se suben a ningún lado.</b></p>' +
       '<div class="zona" id="zona"><p><b>Suelta tus fotos aquí</b></p><div class="acc" style="justify-content:center"><label class="b prim archivo">Elegir fotos<input type="file" id="f-fotos" accept="image/*" multiple></label><label class="b archivo">Elegir una carpeta<input type="file" id="f-carpeta" webkitdirectory multiple></label></div><p class="nota">JPEG, PNG, WebP, GIF o BMP. Si tu catálogo está cargado, cada foto se une con su producto por el nombre del archivo.</p></div>' +
       '<div class="grid" style="margin-top:12px">' +
@@ -369,14 +380,142 @@
     else if (b.dataset.bajar) { var f = fotos.filter(function (x) { return String(x.id) === b.dataset.bajar; })[0]; if (f && f.salida) descargar(f.salida.nombre, f.salida.blob); }
   });
 
-  // ---------- 4. Historial ----------
+  // ---------- 3. Fichas ----------
+  var FILTROS_FICHA = [['error', 'Google la puede rechazar'], ['aviso', 'Con avisos'], ['ok', 'Bien'], ['todas', 'Todas']];
+  var CAMPOS_VISTOS = [['gtin', 'GTIN / código de barras'], ['precio', 'Precio'], ['disponibilidad', 'Disponibilidad'], ['cantidad', 'Inventario'], ['descripcion', 'Descripción'], ['marca', 'Marca'], ['mpn', 'MPN'], ['condicion', 'Condición'], ['sku', 'SKU']];
+  function infFichas() { return X.informeFichas(fic.lista, fic.cf, { moneda: est.ajustes.moneda || 'CLP' }); }
+  function sinFichas(el, titulo) {
+    el.innerHTML = '<h2>' + titulo + '</h2><p class="vacio">Todavía no has subido un catálogo con datos de venta.</p><div class="acc"><button class="b prim" type="button" data-ir="catalogo">Subir mi catálogo</button><button class="b" type="button" data-accion="ejemplo">Probar con un ejemplo</button></div>';
+  }
+  function nivelTag(n) { return '<span class="tag t-' + X.NIVEL[n].clase + '">' + h(X.NIVEL[n].nombre) + '</span>'; }
+  function pintarFichas() {
+    var el = $('#v-fichas');
+    if (!fic.lista.length || !fic.cf) return sinFichas(el, '3. Fichas');
+    var inf = infFichas(), k = inf.kpis, cf = fic.cf;
+    var vistos = CAMPOS_VISTOS.filter(function (c) { return cf[c[0]] >= 0; }), faltan = CAMPOS_VISTOS.filter(function (c) { return cf[c[0]] < 0 && c[0] !== 'cantidad' && c[0] !== 'sku'; });
+    if (cf.disponibilidad < 0 && cf.cantidad >= 0) faltan = faltan.filter(function (c) { return c[0] !== 'disponibilidad'; });
+    var lista = inf.fichas.filter(function (r) { return filtroFicha === 'todas' || r.nivel === filtroFicha; });
+    var x = '<h2>3. Fichas de «' + h(cat.nombre) + '»</h2>' +
+      '<p class="sub">Además de la foto, Google revisa el resto de la ficha: el código de barras (GTIN), el título, la descripción, el precio y la disponibilidad. Aquí van una por variante, como las cuenta Merchant Center.</p>' +
+      '<div class="grid"><div><label for="f-moneda">Moneda de los precios sin código</label><select id="f-moneda">' + Object.keys(X.MONEDAS).map(function (m) { return '<option' + (m === (est.ajustes.moneda || 'CLP') ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="kpis"><div class="kpi"><b>' + F.numero(k.error) + '</b><span>fichas que Google puede rechazar</span></div><div class="kpi"><b>' + F.numero(k.gtinMal) + '</b><span>códigos de barras inválidos</span></div><div class="kpi"><b>' + F.numero(k.sinIdentificadores) + '</b><span>sin GTIN ni MPN</span></div><div class="kpi"><b>' + F.numero(k.ok) + ' de ' + F.numero(k.fichas) + '</b><span>fichas sin nada que corregir</span></div></div>' +
+      '<p class="nota">Revisé: ' + (vistos.length ? vistos.map(function (c) { return c[1]; }).join(', ') : 'solo el título') + '.' + (faltan.length ? ' No encontré columna de: ' + faltan.map(function (c) { return c[1].toLowerCase(); }).join(', ') + ' (no se revisa).' : '') + '</p>' +
+      '<div class="filtros" role="group" aria-label="Filtrar fichas">' + FILTROS_FICHA.map(function (f) { var n = f[0] === 'todas' ? k.fichas : k[f[0]]; return '<button type="button" data-ffiltro="' + f[0] + '" aria-pressed="' + (f[0] === filtroFicha) + '">' + f[1] + ' (' + F.numero(n) + ')</button>'; }).join('') + '</div>' +
+      '<div class="acc"><button class="b" type="button" data-accion="fcsv">Descargar problemas (CSV)</button><button class="b prim" type="button" data-ir="archivo">Armar el archivo para Merchant</button></div>';
+    if (!lista.length) x += '<p class="vacio">No hay fichas en este filtro.</p>';
+    lista.slice(0, limiteFicha).forEach(function (r) {
+      var f = r.ficha;
+      x += '<div class="item ' + X.NIVEL[r.nivel].clase + '"><div class="fila"><span><b>' + h(f.titulo || f.id) + '</b> <span class="url">' + h(f.sku ? 'SKU ' + f.sku : f.id) + (f.variantes > 1 ? ' · variante ' + f.variante + ' de ' + f.variantes : '') + ' · fila ' + f.fila + '</span></span>' + nivelTag(r.nivel) + '</div>';
+      if (r.norm.inactivo) x += '<p class="nota">Está en borrador o archivado en tu tienda: no irá en el archivo para Merchant.</p>';
+      if (!r.problemas.length) x += '<p class="nota">Nada que corregir.</p>';
+      r.problemas.forEach(function (q) {
+        var fuente = X.FUENTES_FICHA[q.campo] || (q.campo === 'availability_date' ? X.FUENTES_FICHA.availability : '');
+        x += '<p class="nota prob-' + q.nivel + '"><b>' + (q.nivel === 'error' ? '✕ ' : q.nivel === 'aviso' ? '⚠ ' : 'ℹ ') + h(X.CAMPOS[q.campo] || q.campo) + ':</b> ' + h(q.texto) + (fuente ? ' <a href="' + fuente + '" target="_blank" rel="noopener">Regla de Google</a>' : '') + '</p>';
+      });
+      x += '</div>';
+    });
+    if (lista.length > limiteFicha) x += '<div class="mas"><button class="b" type="button" data-accion="fmas">Ver ' + Math.min(60, lista.length - limiteFicha) + ' más (de ' + F.numero(lista.length - limiteFicha) + ')</button></div>';
+    el.innerHTML = x;
+  }
+  $('#v-fichas').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ffiltro) { filtroFicha = b.dataset.ffiltro; limiteFicha = 60; pintarFichas(); }
+    else if (b.dataset.ir) ir(b.dataset.ir);
+    else if (b.dataset.accion === 'fcsv') descargar('foto-a-medida-fichas-' + hoy() + '.csv', X.exportarFichasCSV(infFichas()), 'text/csv;charset=utf-8');
+    else if (b.dataset.accion === 'fmas') { limiteFicha += 60; pintarFichas(); }
+    else if (b.dataset.accion === 'ejemplo') cargarEjemplo();
+  });
+  $('#v-fichas').addEventListener('change', function (e) {
+    if (e.target.id === 'f-moneda') { est.ajustes.moneda = e.target.value; guardar(); pintarFichas(); }
+  });
+
+  // ---------- 5. Archivo para Merchant ----------
+  var ATTR_TXT = {
+    image_link: ['Foto principal', 'las fotos que preparaste en «Arreglar fotos»'],
+    additional_image_link: ['Fotos adicionales', 'la lista completa, con las preparadas en su lugar'],
+    gtin: ['GTIN', 'limpio y convertido (ISBN-13, UPC-A, cero perdido)'],
+    identifier_exists: ['identifier_exists = no', 'para productos sin GTIN ni MPN'],
+    condition: ['Condición', 'new, used o refurbished'],
+    price: ['Precio', 'con el formato «12990 CLP»'],
+    sale_price: ['Precio de oferta', 'cuando el precio tachado es mayor'],
+    availability: ['Disponibilidad', 'in_stock, out_of_stock, preorder o backorder']
+  };
+  // Dirección original de cada foto preparada → nombre del archivo nuevo
+  function fotosNuevas() {
+    var emp = F.emparejar(cat.productos, fotos.map(function (f) { return f.nombre; })), r = {};
+    fotos.forEach(function (f) { if (f.salida) (emp[f.nombre] || []).forEach(function (p) { r[p.url] = f.salida.nombre; }); });
+    return r;
+  }
+  function opcionesFeed() {
+    var a = est.ajustes;
+    return { atributos: a.atributos, idDesde: a.idDesde || 'id', baseUrl: a.baseUrl, fotosNuevas: fotosNuevas(), productos: cat.productos, sinIdentificadoresNo: a.sinIdNo };
+  }
+  function pintarArchivo() {
+    var el = $('#v-archivo');
+    if (!fic.lista.length || !fic.cf) return sinFichas(el, '5. Archivo para Merchant Center');
+    var a = est.ajustes, inf = infFichas(), feed = X.feedComplementario(inf, opcionesFeed()), nNuevas = Object.keys(fotosNuevas()).length;
+    var avisoId = cat.plataforma === 'shopify' || cat.plataforma === 'woocommerce'
+      ? '<p class="nota prob-aviso">⚠ Tu catálogo viene de ' + (cat.plataforma === 'shopify' ? 'Shopify' : 'WooCommerce') + '. Si conectaste la tienda a Google con una aplicación, el <b>id</b> de cada producto en Merchant Center lo pone esa aplicación y puede no ser el SKU. Revísalo en Merchant Center → Productos y elige abajo la columna que coincide. Si ninguna coincide, usa este archivo como lista de cambios y corrígelos en tu tienda.</p>'
+      : '';
+    var precioElegido = a.atributos.some(function (k) { return k === 'price' || k === 'sale_price' || k === 'availability'; });
+    var x = '<h2>5. Archivo para Merchant Center</h2>' +
+      '<p class="sub">Un archivo complementario corrige datos de productos que ya están en Merchant Center sin tocar tu fuente principal: Google cruza cada fila por el <b>id</b> y reemplaza solo las columnas que incluyas. No agrega ni quita productos.</p>' + avisoId +
+      '<fieldset class="opciones"><legend>Qué columna es el id de Merchant Center</legend>' +
+      '<label><input type="radio" name="iddesde" value="id"' + (a.idDesde !== 'sku' ? ' checked' : '') + '> La columna de identificador del catálogo (' + h(cat.filas && cat.cols && cat.cols.id >= 0 ? cat.filas[0][cat.cols.id] : 'id') + ')</label>' +
+      '<label><input type="radio" name="iddesde" value="sku"' + (a.idDesde === 'sku' ? ' checked' : '') + (fic.cf.sku < 0 ? ' disabled' : '') + '> El SKU' + (fic.cf.sku < 0 ? ' (no hay columna de SKU)' : '') + '</label></fieldset>' +
+      '<fieldset class="opciones"><legend>Columnas que quieres corregir</legend>' +
+      X.ATRIBUTOS.map(function (k) { return '<label><input type="checkbox" data-attr="' + k + '"' + (a.atributos.indexOf(k) >= 0 ? ' checked' : '') + '> <b>' + h(ATTR_TXT[k][0]) + '</b> <span class="url">' + k + '</span> — ' + h(ATTR_TXT[k][1]) + '</label>'; }).join('') +
+      '<p class="nota' + (precioElegido ? ' prob-aviso' : '') + '">' + (precioElegido ? '⚠ ' : '') + 'Precio y disponibilidad cambian a menudo. Un archivo complementario que subes una vez deja esos valores fijos y puede tapar los que tu tienda manda al día: inclúyelos solo si tu fuente principal los tiene mal, y vuelve a subir el archivo cada vez que cambien.</p>' +
+      '<label><input type="checkbox" id="sin-id-no"' + (a.sinIdNo ? ' checked' : '') + '> Confirmo que los productos sin GTIN ni MPN no tienen código de fabricante (los hago yo o son a medida): enviar <code>identifier_exists = no</code></label></fieldset>' +
+      '<div class="grid"><div><label for="base-url">Dirección donde subirás las fotos preparadas</label><input id="base-url" type="url" inputmode="url" placeholder="https://mitienda.cl/fotos/" value="' + h(a.baseUrl || '') + '"></div></div>' +
+      '<p class="nota">' + (nNuevas ? F.numero(nNuevas) + ' fotos preparadas en «Arreglar fotos» se pueden informar. Sube el ZIP a esa dirección (tu hosting, o los archivos de tu tienda) y revisa que una foto abra en el navegador antes de subir este archivo.' : 'No hay fotos preparadas en esta sesión: las columnas de fotos solo se llenan con las que prepares en «Arreglar fotos».') + '</p>' +
+      '<div class="kpis"><div class="kpi"><b>' + F.numero(feed.filas) + '</b><span>productos con algo que corregir</span></div><div class="kpi"><b>' + F.numero(feed.omitidas.sinCambios) + '</b><span>sin cambios (no van)</span></div><div class="kpi"><b>' + F.numero(feed.omitidas.inactivas + feed.omitidas.sinId + feed.omitidas.repetidas) + '</b><span>omitidos (borrador, sin id o id repetido)</span></div><div class="kpi"><b>' + feed.atributos.length + '</b><span>columnas además del id</span></div></div>';
+    var filas = X.leerTSV(feed.tsv);
+    if (feed.filas) {
+      x += '<div class="tabla"><table><thead><tr>' + filas[0].map(function (c) { return '<th>' + h(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        filas.slice(1, 11).map(function (f) { return '<tr>' + f.map(function (c) { return '<td class="url">' + h(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
+        (feed.filas > 10 ? '<p class="nota">Vista previa de 10 filas de ' + F.numero(feed.filas) + '.</p>' : '');
+    } else x += '<p class="vacio">Con las columnas elegidas no hay nada que corregir.</p>';
+    if (feed.omitidas.repetidas) x += '<p class="nota prob-aviso">⚠ ' + F.numero(feed.omitidas.repetidas) + ' filas comparten id con otra (variantes del mismo producto): solo va la primera. Si tus variantes son productos distintos en Merchant Center, usa el SKU como id.</p>';
+    x += '<div class="acc"><button class="b prim" type="button" id="bajar-tsv"' + (feed.filas ? '' : ' disabled') + '>Descargar archivo complementario (.tsv)</button></div>' +
+      '<details class="regla"><summary>Cómo subirlo a Merchant Center</summary><ol class="reglas">' +
+      '<li>En Merchant Center, ve a <b>Configuración → Complementos</b> y activa <b>Gestión avanzada de fuentes de datos</b> (en inglés, «Advanced data source management»; sin eso no aparece la pestaña de fuentes complementarias).</li>' +
+      '<li>Ve a <b>Configuración → Fuentes de datos → Fuentes complementarias → Agregar datos complementarios de productos</b> y elige <b>Archivo</b>.</li>' +
+      '<li>Escribe el nombre exacto del archivo que descargaste (con «.tsv») y enlázalo a tu fuente principal.</li>' +
+      '<li>Sube el archivo y espera el procesamiento. Revisa en <b>Productos</b> que los cambios aparezcan.</li></ol>' +
+      '<p class="nota">Pasos tomados de la <a href="' + X.FUENTES_FICHA.complementaria + '" target="_blank" rel="noopener">ayuda de Merchant Center</a> (consultada el 09-12-2026); los nombres del menú pueden variar con el idioma de tu cuenta.</p></details>';
+    el.innerHTML = x;
+  }
+  $('#v-archivo').addEventListener('change', function (e) {
+    var t = e.target, a = est.ajustes;
+    if (t.name === 'iddesde') a.idDesde = t.value;
+    else if (t.dataset.attr) { var k = t.dataset.attr; a.atributos = X.ATRIBUTOS.filter(function (x) { return x === k ? t.checked : a.atributos.indexOf(x) >= 0; }); }
+    else if (t.id === 'sin-id-no') { a.sinIdNo = t.checked; if (t.checked && a.atributos.indexOf('identifier_exists') < 0) a.atributos = X.ATRIBUTOS.filter(function (x) { return x === 'identifier_exists' || a.atributos.indexOf(x) >= 0; }); }
+    else if (t.id === 'base-url') {
+      var v = t.value.trim();
+      if (v && !/^https?:\/\/[^\s]+$/i.test(v)) { aviso('La dirección tiene que empezar con https:// y no llevar espacios.', true); return; }
+      a.baseUrl = v;
+    } else return;
+    guardar(); pintarArchivo();
+  });
+  $('#v-archivo').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'bajar-tsv') {
+      var feed = X.feedComplementario(infFichas(), opcionesFeed());
+      descargar('merchant-complementario-' + hoy() + '.tsv', feed.tsv, 'text/tab-separated-values;charset=utf-8');
+      aviso('Archivo descargado: ' + feed.filas + ' productos. Súbelo como fuente complementaria en Merchant Center.');
+    } else if (b.dataset.ir) ir(b.dataset.ir);
+    else if (b.dataset.accion === 'ejemplo') cargarEjemplo();
+  });
+
+  // ---------- 6. Historial ----------
   function flecha(v, menosEsMejor) {
     if (!v) return '<span>=</span>';
     var bueno = menosEsMejor ? v < 0 : v > 0;
     return '<span class="' + (bueno ? 'flecha-baja' : 'flecha-sube') + '">' + (v > 0 ? '+' : '') + v + '</span>';
   }
   function pintarHistorial() {
-    var hs = est.historial, x = '<h2>4. Historial de revisiones</h2><p class="sub">Cada vez que mides un catálogo queda una fila. Vuelve a exportar tu catálogo después de cambiar fotos y mídelo otra vez para ver el avance.</p>';
+    var hs = est.historial, x = '<h2>6. Historial de revisiones</h2><p class="sub">Cada vez que mides un catálogo queda una fila. Vuelve a exportar tu catálogo después de cambiar fotos y mídelo otra vez para ver el avance.</p>';
     if (!hs.length) { $('#v-historial').innerHTML = x + '<p class="vacio">Aún no hay revisiones.</p>'; return; }
     var ult = hs[hs.length - 1], ant = hs.length > 1 ? hs[hs.length - 2] : null, c = F.comparar(ant, ult);
     if (c) x += '<p class="ok">Contra la revisión anterior: productos sin foto principal visible ' + flecha(c.enRiesgo, true) + ', fotos que se ocultarán ' + flecha(c.ocultas, true) + ', productos listos ' + flecha(c.pctListos, false) + ' puntos.</p>';
@@ -396,7 +535,7 @@
 
   // ---------- 5. Reglas ----------
   function pintarReglas() {
-    $('#v-reglas').innerHTML = '<h2>5. Qué pide Google</h2><p class="sub">Resumen de la ayuda oficial de Merchant Center, consultada el 07-12-2026. Si algo cambia, manda lo que diga Google.</p><ul class="reglas">' +
+    $('#v-reglas').innerHTML = '<h2>7. Qué pide Google</h2><p class="sub">Resumen de la ayuda oficial de Merchant Center, consultada el 07-12-2026. Si algo cambia, manda lo que diga Google.</p><ul class="reglas">' +
       '<li><b>Desde el 31-01-2027</b>, la foto principal (<code>image_link</code>) y las adicionales (<code>additional_image_link</code>) deben medir <b>al menos 500 × 500 px</b>, en todas las categorías. Desde abril de 2026, Merchant Center ya marca las que no llegan con el aviso «La imagen es demasiado pequeña para el próximo cambio». <a href="' + F.FUENTES.exigencia + '">Ver anuncio</a></li>' +
       '<li>Google dice que <b>optimizará algunas</b> imágenes de menos de 500 × 500 y las marcará en «Requiere atención». Las adicionales que no cumplan <b>no se mostrarán</b>. <a href="' + F.FUENTES.adicionales + '">Ver ayuda</a></li>' +
       '<li>Recomienda <b>1500 × 1500 px o más</b>. Máximo 64 megapíxeles y 16 MB por archivo. <a href="' + F.FUENTES.imagen + '">Ver especificación</a></li>' +
@@ -404,7 +543,15 @@
       '<li>El producto debe ocupar <b>entre el 75 % y el 90 %</b> de la imagen. Sin texto promocional, marcas de agua, logotipos añadidos ni bordes, y nada de cuadrados de un solo color como imagen.</li>' +
       '<li>La dirección empieza con <code>http</code> o <code>https</code>, usa solo caracteres ASCII (espacios y tildes codificados) y no pasa de 2.000 caracteres.</li>' +
       '<li>Hasta <b>10 fotos adicionales</b> por producto.</li></ul>' +
-      '<h3>Lo que Foto a Medida no hace</h3><ul class="reglas"><li>No revisa texto promocional, marcas de agua ni logotipos dentro de la foto: eso sigue siendo tu revisión.</li><li>El encuadre se estima solo en fotos con fondo liso; en fotos de ambiente no se puede medir.</li><li>Agrandar una foto chica la hace pasar el mínimo, pero no le agrega detalle. Si tienes el original o puedes volver a sacarla, es mejor.</li><li>Los requisitos de Meta (catálogos de Facebook e Instagram) no se pudieron verificar en su página oficial al 07-12-2026, así que esta herramienta no los aplica.</li></ul>';
+      '<h3>El resto de la ficha (consultado el 09-12-2026)</h3><ul class="reglas">' +
+      '<li><b>GTIN</b>: 8, 12, 13 o 14 dígitos, con el dígito de control correcto. Google no acepta los que empiezan con 2, 02 o 04 (uso interno) ni con 05, 98 o 99 (cupones). Si el producto no tiene código de fabricante, se envían marca y MPN; si tampoco tiene MPN, <code>identifier_exists = no</code>. <a href="' + X.FUENTES_FICHA.gtin + '">Ver ayuda</a></li>' +
+      '<li><b>Título</b>: de 1 a 150 caracteres, sin mayúsculas para destacar, sin símbolos ni texto promocional (precio, ofertas, envío). <a href="' + X.FUENTES_FICHA.title + '">Ver ayuda</a></li>' +
+      '<li><b>Descripción</b>: de 1 a 5.000 caracteres, sin enlaces ni texto promocional. <a href="' + X.FUENTES_FICHA.description + '">Ver ayuda</a></li>' +
+      '<li><b>Precio</b>: número y moneda ISO 4217, por ejemplo <code>15.00 USD</code>. El precio de oferta tiene que ser menor que el precio. <a href="' + X.FUENTES_FICHA.price + '">Ver ayuda</a></li>' +
+      '<li><b>Disponibilidad</b>: <code>in_stock</code>, <code>out_of_stock</code>, <code>preorder</code> o <code>backorder</code>; las dos últimas exigen fecha de disponibilidad. <a href="' + X.FUENTES_FICHA.availability + '">Ver ayuda</a></li>' +
+      '<li><b>Condición</b>: <code>new</code>, <code>refurbished</code> o <code>used</code>; obligatoria en usados y reacondicionados. <b>Marca</b> y <b>MPN</b>: hasta 70 caracteres. <a href="' + X.FUENTES_FICHA.condition + '">Ver ayuda</a></li>' +
+      '<li><b>Archivo complementario</b>: texto separado por tabuladores, primera fila con los nombres de los atributos, y el <code>id</code> igual al de la fuente principal. No agrega ni quita productos. <a href="' + X.FUENTES_FICHA.complementaria + '">Ver ayuda</a></li></ul>' +
+      '<h3>Lo que Foto a Medida no hace</h3><ul class="reglas"><li>No revisa texto promocional, marcas de agua ni logotipos dentro de la foto: eso sigue siendo tu revisión.</li><li>El encuadre se estima solo en fotos con fondo liso; en fotos de ambiente no se puede medir.</li><li>Agrandar una foto chica la hace pasar el mínimo, pero no le agrega detalle. Si tienes el original o puedes volver a sacarla, es mejor.</li><li>Los requisitos de Meta (catálogos de Facebook e Instagram) no se pudieron verificar en su página oficial al 07-12-2026 ni al 09-12-2026 (la página solo devolvió el título), así que esta herramienta no los aplica.</li><li>No revisa la configuración de envíos (<code>shipping</code>), obligatoria en España entre otros países: se configura en Merchant Center.</li><li>No reescribe títulos ni descripciones: te dice qué corregir; el texto lo decides tú.</li></ul>';
   }
 
   // ---------- Respaldo ----------
@@ -422,12 +569,15 @@
   });
   $('#borrar').addEventListener('click', function () {
     if (!confirm('¿Borrar el historial, la última revisión y tus ajustes de este navegador? No se puede deshacer.')) return;
-    est = F.estadoVacio(); cat = { nombre: '', filas: null, cols: null, productos: [], plataforma: 'otro' }; med = {};
+    est = F.estadoVacio(); cat = { nombre: '', filas: null, cols: null, productos: [], plataforma: 'otro' }; med = {}; fic = { cf: null, lista: [] };
     try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ }
     aviso('Listo: se borró todo.'); ir('catalogo');
   });
   function restaurarUltimo() {
-    if (est.ultimo) { cat = { nombre: est.ultimo.nombre, filas: null, cols: null, productos: est.ultimo.productos, plataforma: est.ultimo.plataforma }; med = est.ultimo.medidas || {}; }
+    if (est.ultimo) {
+      cat = { nombre: est.ultimo.nombre, filas: null, cols: null, productos: est.ultimo.productos, plataforma: est.ultimo.plataforma }; med = est.ultimo.medidas || {};
+      fic = { cf: est.ultimo.camposFicha || null, lista: Array.isArray(est.ultimo.fichas) ? est.ultimo.fichas : [] };
+    }
   }
 
   // ---------- Arranque ----------
