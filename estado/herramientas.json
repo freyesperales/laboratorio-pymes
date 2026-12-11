@@ -1,5 +1,5 @@
 {
- "ultimo_numero": 13,
+ "ultimo_numero": 14,
  "herramientas": [
   {
    "n": 1,
@@ -223,6 +223,22 @@
     "enlaces": 22,
     "nota": "Corrida de continuación: 2 exploradores (reglas oficiales de Merchant Center y tendencias) y 1 de apoyo (columnas de Shopify y WooCommerce), más comprobación del orquestador con curl sobre las páginas de gtin, title, availability y fuentes complementarias. Vistas Fichas y Archivo para Merchant; 26 pruebas nuevas de lógica (63 en total) y 40 comprobaciones en Chromium sin interfaz, 0 errores de consola. Compuerta de profundidad: pasa."
    }
+  },
+  {
+   "n": 14,
+   "fecha": "2026-12-11",
+   "nombre": "Pedido en Chat",
+   "slug": "014-pedido-en-chat",
+   "gancho": "WhatsApp Business ya no guarda tus pedidos: pega lo que te escribió el cliente y obtén el pedido armado, el mensaje de confirmación listo y un tablero de qué cobrar, preparar y despachar hoy.",
+   "categoria": "Ventas y WhatsApp",
+   "tipo": "nueva",
+   "fases": "1/2",
+   "demo_url": "https://freyesperales.github.io/laboratorio-pymes/herramientas/014-pedido-en-chat/",
+   "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/014-pedido-en-chat",
+   "estado": "en-fases",
+   "enlaces_investigacion": 29,
+   "minutos": 15,
+   "nota": "Compuerta de profundidad: 29 enlaces abiertos el 11-12-2026 (2 oficiales leídos vía extracto del buscador), 3 propuestas con jurado, 34 pruebas de lógica y prueba en Chromium sin errores."
   }
  ]
 }

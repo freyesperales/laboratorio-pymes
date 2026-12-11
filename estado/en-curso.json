@@ -1,0 +1,28 @@
+{
+ "n": 14,
+ "slug": "014-pedido-en-chat",
+ "nombre": "Pedido en Chat",
+ "fases_total": 2,
+ "fase_actual": 1,
+ "plan": [
+  {
+   "fase": 1,
+   "objetivo": "Catálogo, lector de mensajes, pedido con totales y abonos, mensajes con wa.me, tablero del día, lista de preparación, stock comprometido, CSV y JSON, sin conexión",
+   "hecho": true
+  },
+  {
+   "fase": 2,
+   "objetivo": "Importar el chat exportado de WhatsApp (.txt) y detectar pedidos; resumen de ventas por semana y producto; clientes frecuentes; hoja de ruta de despachos por comuna o barrio; etiquetas imprimibles",
+   "hecho": false
+  }
+ ],
+ "siguiente_paso": "Fase 2: crear chat.js con el lector del .txt exportado de WhatsApp (formatos de fecha de Android e iPhone en español, '[dd/mm/aa, hh:mm:ss] Nombre: texto' y 'dd/mm/aa hh:mm - Nombre: texto'), agrupar mensajes por cliente y día, pasar cada bloque por leerMensaje y ofrecer crear el pedido; luego una vista 'Resumen' y la hoja de ruta. Conseguir muestras reales del formato de exportación antes de escribir el lector (no inventar el formato).",
+ "decisiones": [
+  "El lector de mensajes usa reglas y no un modelo de IA: la Prompt API de Chrome no funciona en teléfonos y pide 22 GB libres (developer.chrome.com, act. 21-10-2026).",
+  "No se depende del formato interno del mensaje de carrito de WhatsApp (no verificado): se lee texto libre.",
+  "No se afirma que los cobros directos desaparezcan: solo lo dice una guía de terceros.",
+  "Estados: nuevo, confirmado, preparado, despachado (en camino o listo para retiro), entregado, cancelado; el pago es aparte (abonos y saldo).",
+  "Las fuentes oficiales de WhatsApp (faq.whatsapp.com) solo entregan el título a lectores automáticos; el contenido se leyó en el extracto del buscador."
+ ],
+ "actualizado": "2026-12-11"
+}

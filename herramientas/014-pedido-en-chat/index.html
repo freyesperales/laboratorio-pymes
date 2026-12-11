@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido en Chat · tus pedidos de WhatsApp en orden, ahora que la app ya no los guarda</title>
+<meta name="description" content="Plataforma gratuita: desde el 15 de noviembre de 2026 la app WhatsApp Business retiró sus herramientas de pedidos. Pega el mensaje del cliente y Pedido en Chat lo cruza con tu catálogo, arma el pedido con el total, escribe la confirmación lista para enviar y te dice qué cobrar, preparar y despachar hoy. En español, sin registro y sin subir los datos de tus clientes a ningún servidor.">
+<meta name="theme-color" content="#0f5c4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<div class="cont">
+<header>
+  <h1>Pedido en Chat</h1>
+  <p>Desde el <b>15 de noviembre de 2026</b>, la app <b>WhatsApp Business</b> ya no lleva tus pedidos: el catálogo y los carritos siguen, pero confirmar, cobrar y avisar el despacho quedó en el chat. <b>Pega lo que te escribió el cliente</b> y Pedido en Chat lo cruza con tu catálogo, arma el pedido con el total, te deja <b>el mensaje de confirmación listo para enviar</b> y te dice <b>qué cobrar, qué preparar y qué despachar hoy</b>.</p>
+  <span class="priv">🔒 Tus pedidos y los datos de tus clientes se guardan en este navegador: no se suben a ningún servidor</span><span class="cuenta" id="cuenta"></span>
+  <ol class="guia" aria-label="Cómo funciona">
+    <li><span class="paso-n">1</span><b>Carga tu catálogo.</b> Tu planilla o la exportación de Shopify, WooCommerce o Meta. Basta con nombre y precio.</li>
+    <li><span class="paso-n">2</span><b>Pega el mensaje.</b> «2 poleras verdes y una taza azul»: lo convierte en un pedido con precios.</li>
+    <li><span class="paso-n">3</span><b>Confirma por WhatsApp.</b> Copia el resumen con el total y tus datos de pago, o ábrelo directo en el chat.</li>
+    <li><span class="paso-n">4</span><b>Sigue cada pedido.</b> Qué falta cobrar, la lista de lo que hay que preparar y los avisos de despacho.</li>
+  </ol>
+</header>
+
+<ol class="pasos" id="tabs" role="tablist" aria-label="Secciones"></ol>
+
+<main id="principal">
+<section id="v-hoy" class="caja" role="tabpanel" aria-labelledby="t-hoy"></section>
+<section id="v-nuevo" class="caja" role="tabpanel" aria-labelledby="t-nuevo" hidden></section>
+<section id="v-pedidos" class="caja" role="tabpanel" aria-labelledby="t-pedidos" hidden></section>
+<section id="v-catalogo" class="caja" role="tabpanel" aria-labelledby="t-catalogo" hidden></section>
+<section id="v-negocio" class="caja" role="tabpanel" aria-labelledby="t-negocio" hidden></section>
+<section id="v-cambio" class="caja" role="tabpanel" aria-labelledby="t-cambio" hidden></section>
+</main>
+
+<div id="msg" role="status" aria-live="polite"></div>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <form method="dialog" class="dlg-c">
+    <h2 id="dlg-t">Mensaje para el cliente</h2>
+    <label for="dlg-tipo">Tipo de mensaje</label>
+    <select id="dlg-tipo">
+      <option value="confirmacion">Confirmación del pedido</option>
+      <option value="cobro">Recordatorio de pago</option>
+      <option value="pago">Pago recibido</option>
+      <option value="despachado">En camino o listo para retiro</option>
+      <option value="entregado">Gracias por la compra</option>
+      <option value="cancelado">Pedido cancelado</option>
+    </select>
+    <label for="dlg-txt" style="margin-top:10px">Texto (puedes editarlo antes de copiar)</label>
+    <textarea id="dlg-txt" rows="12"></textarea>
+    <div class="acc">
+      <button class="b prim" type="button" id="dlg-copiar">Copiar</button>
+      <a class="b" id="dlg-wa" href="#" target="_blank" rel="noopener">Abrir en WhatsApp</a>
+      <button class="b" value="cerrar">Cerrar</button>
+    </div>
+    <p class="sub" id="dlg-nota"></p>
+  </form>
+</dialog>
+
+<section class="caja">
+  <h2>Tus datos: respaldo y traslado</h2>
+  <p class="sub">Tu catálogo, tus pedidos y tus ajustes viven en este navegador. Descarga un respaldo cada semana, o para seguir en otro equipo o en el teléfono.</p>
+  <div class="acc">
+    <button class="b prim" id="ejemplo" type="button">Probar con un ejemplo</button>
+    <button class="b" id="exp-json" type="button">Exportar respaldo (JSON)</button>
+    <label class="b archivo">Importar respaldo<input type="file" id="imp-json" accept=".json,application/json"></label>
+    <button class="b" id="borrar" type="button">Borrar todo</button>
+  </div>
+</section>
+
+<footer>
+  <p>Plataforma gratuita del Laboratorio Pymes de LAURA · <a href="https://laura.lat">laura.lat</a> · <a href="https://farp.dev">farp.dev</a> · <a href="https://wa.me/56999968482">¿Quieres ordenar tus ventas por WhatsApp e Instagram? Escríbenos</a></p>
+  <p>🔒 Tus datos no salen de tu navegador. El botón «Abrir en WhatsApp» solo arma un enlace wa.me con el texto; lo envías tú. Pedido en Chat no es una herramienta de WhatsApp ni de Meta: se basa en lo que publica el <a href="https://faq.whatsapp.com/945451233102323">servicio de ayuda de WhatsApp</a> sobre el retiro de las herramientas de pedidos (consultado el 11-12-2026). Código abierto (MIT) en <a href="https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/014-pedido-en-chat">GitHub</a>.</p>
+</footer>
+</div>
+<script src="logica.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -12,6 +12,7 @@ Las construye un agente de IA que dirige [Francisco Reyes](https://farp.dev), de
 
 | N | Fecha | Herramienta | Categoría | Demo |
 |---|---|---|---|---|
+| 014 | 2026-12-11 | [Pedido en Chat](herramientas/014-pedido-en-chat/) | Ventas y WhatsApp (1/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/014-pedido-en-chat/) |
 | 013 | 2026-12-07 | [Foto a Medida](herramientas/013-foto-a-medida/) | Catálogo y comercio (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/013-foto-a-medida/) |
 | 012 | 2026-12-02 | [Antes de Pegar](herramientas/012-antes-de-pegar/) | IA y privacidad (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/012-antes-de-pegar/) |
 | 011 | 2026-11-27 | [Plazo Abierto](herramientas/011-plazo-abierto/) | Postventa y consumidor (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/011-plazo-abierto/) |
