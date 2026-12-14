@@ -223,3 +223,17 @@ dialog::backdrop{background:rgba(19,32,28,.45)}
 a.b{text-decoration:none}
 ul,ol{padding-left:1.3em}
 @media print{body *{visibility:hidden}#v-hoy .tabla,#v-hoy .tabla *,#v-hoy h3:first-of-type{visibility:visible}#v-hoy .tabla{position:absolute;left:0;top:30px;width:100%}}
+/* Fase 2 de Pedido en Chat: resumen, despachos, etiquetas e importación del chat */
+.barra-c{width:30%;min-width:80px}.barra{display:block;height:12px;border-radius:6px;background:var(--acento);min-width:2px}
+.soloetq{display:none}
+.etq{border:1px dashed #555;border-radius:6px;padding:10px 12px;break-inside:avoid;page-break-inside:avoid;font-size:.9rem;line-height:1.35}
+.etq-de{font-size:.72rem;color:#444;border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:6px}
+.etq-para{font-size:1.15rem;font-weight:700}.etq-pie{margin-top:6px;border-top:1px solid #ccc;padding-top:4px;font-size:.8rem}
+@media print{
+ body.imp-etq .cont>*:not(#etiquetas){display:none!important}
+ body.imp-etq #etiquetas{display:grid!important;grid-template-columns:1fr 1fr;gap:8mm}
+ body.imp-ruta header,body.imp-ruta .pasos,body.imp-ruta .noimp{display:none!important}
+}
+.cand{border:1px solid var(--borde);border-left:6px solid var(--acento);border-radius:10px;padding:10px 12px;margin-top:10px;background:#fff}
+.cand.hecho{border-left-color:#9aa;opacity:.75}
+.cand blockquote{margin:6px 0;padding:6px 10px;background:#f4f6f2;border-radius:6px;white-space:pre-wrap;font-size:.9rem;max-height:9em;overflow:auto}

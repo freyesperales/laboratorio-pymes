@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.click('#n-guardar')
     pg.wait_for_selector('#dlg[open]')
     txt = pg.input_value('#dlg-txt')
-    chequear('P-0005' in txt and '$49.940' in txt and 'Calle Test 9' in txt, 'confirmación con número, total y dirección')
+    chequear('P-0012' in txt and '$49.940' in txt and 'Calle Test 9' in txt, 'confirmación con número, total y dirección')
     href = pg.get_attribute('#dlg-wa', 'href')
     chequear(href.startswith('https://wa.me/56955555555?text='), 'enlace wa.me con el teléfono normalizado')
     pg.screenshot(path=os.path.join(SAL, 'mensaje.png'))
@@ -74,29 +74,63 @@ with sync_playwright() as p:
 
     # Avanzar estado y registrar pago desde Pedidos
     pg.click('#t-pedidos')
-    tarj = pg.locator('#v-pedidos article[data-id="P-0005"]')
+    tarj = pg.locator('#v-pedidos article[data-id="P-0012"]')
     tarj.locator('button[data-acc=avanzar]').click()
     pg.wait_for_selector('#dlg[open]'); pg.click('#dlg button[value=cerrar]')
-    chequear('Confirmado' in pg.locator('#v-pedidos article[data-id="P-0005"]').inner_text(), 'pedido pasa a confirmado')
+    chequear('Confirmado' in pg.locator('#v-pedidos article[data-id="P-0012"]').inner_text(), 'pedido pasa a confirmado')
 
     # Exportar CSV
     with pg.expect_download() as d:
         pg.click('#p-csv')
     ruta = d.value.path()
     contenido = open(ruta, encoding='utf-8-sig').read()
-    chequear(contenido.startswith('pedido;fecha;estado') and 'P-0005' in contenido, 'CSV de pedidos descargado')
+    chequear(contenido.startswith('pedido;fecha;estado') and 'P-0012' in contenido, 'CSV de pedidos descargado')
 
     # Persistencia
     pg.reload()
     chequear(pg.locator('#v-hoy .kpi b').first.inner_text() == '1', 'los datos siguen tras recargar')
     pg.click('#t-pedidos')
-    chequear(pg.locator('#v-pedidos article').count() == 5, '5 pedidos abiertos tras recargar')
+    chequear(pg.locator('#v-pedidos article').count() == 6, '6 pedidos abiertos tras recargar')
 
     # Respaldo JSON
     with pg.expect_download() as d:
         pg.click('#exp-json')
     j = json.load(open(d.value.path(), encoding='utf-8'))
-    chequear(j['app'] == 'pedido-en-chat' and len(j['pedidos']) == 5, 'respaldo JSON con 5 pedidos')
+    chequear(j['app'] == 'pedido-en-chat' and len(j['pedidos']) == 12, 'respaldo JSON con 12 pedidos')
+
+    # Fase 2: despachos, resumen e importación del chat
+    pg.click('#t-despachos')
+    txt = pg.inner_text('#v-despachos')
+    chequear('Maipú' in txt and 'Providencia' in txt and 'P-0011' in txt, 'hoja de ruta agrupada por zona')
+    chequear(pg.locator('#v-despachos a[href^="https://www.google.com/maps/dir/?api=1"]').count() >= 2, 'enlaces de ruta en Google Maps')
+    pg.evaluate('window.print = function () {}')
+    pg.click('#r-etq')
+    paradas = pg.locator('#v-despachos tbody tr').count()
+    chequear(paradas >= 2 and pg.locator('#etiquetas .etq').count() == paradas, 'una etiqueta por parada (' + str(paradas) + ')')
+    with pg.expect_download() as d:
+        pg.click('#r-csv')
+    chequear(open(d.value.path(), encoding='utf-8-sig').read().startswith('orden;zona;pedido'), 'hoja de ruta en CSV')
+    pg.click('#t-resumen')
+    pg.click('#v-resumen [data-per="todo"]')
+    txt = pg.inner_text('#v-resumen')
+    chequear('Jabón artesanal avena' in txt and 'Frecuente' in txt, 'resumen por producto y clientes frecuentes')
+    chequear(pg.locator('#v-resumen a[href^="https://wa.me/56922222222"]').count() == 1, 'invitar a volver con wa.me del cliente')
+    pg.screenshot(path=os.path.join(SAL, 'resumen.png'), full_page=True)
+    pg.click('#t-chat')
+    pg.click('#ch-ej')
+    pg.wait_for_selector('#v-chat .cand')
+    chequear(pg.locator('#ch-vend').input_value() == 'Tienda Ejemplo', 'adivina quién es el vendedor')
+    chequear(pg.locator('#v-chat .cand').count() == 3, '3 posibles pedidos en el chat de ejemplo')
+    antes = pg.evaluate("JSON.parse(localStorage.getItem('lab014')).pedidos.length")
+    pg.locator('#v-chat [data-cand]').first.click()
+    despues = pg.evaluate("JSON.parse(localStorage.getItem('lab014')).pedidos.length")
+    chequear(despues == antes + 1 and 'Ya creado' in pg.inner_text('#v-chat'), 'crear pedido desde el chat y marcarlo')
+    pg.click('#ch-todos')
+    chequear(pg.locator('#v-chat .cand.hecho').count() == 3, 'crear todos los pedidos nuevos sin duplicar')
+    pg.screenshot(path=os.path.join(SAL, 'chat.png'), full_page=True)
+    pg.set_input_files('#ch-imp', os.path.join(DIR, 'muestras', 'android-es.txt'))
+    pg.wait_for_function("document.querySelector('#v-chat .ok') && document.querySelector('#v-chat .ok').textContent.indexOf('android-es.txt') >= 0")
+    chequear(pg.locator('#v-chat .cand').count() >= 1, 'subir un .txt exportado encuentra pedidos')
 
     # Teléfono angosto: sin desborde horizontal
     m = b.new_context(viewport={'width': 375, 'height': 812}, is_mobile=True)

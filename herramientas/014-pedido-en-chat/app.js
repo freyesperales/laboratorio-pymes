@@ -3,13 +3,15 @@
   'use strict';
   var P = window.PedidoEnChat, h = P.htmlSeguro;
   var CLAVE = 'lab014';
-  var VISTAS = [['hoy', 'Hoy'], ['nuevo', 'Nuevo pedido'], ['pedidos', 'Pedidos'], ['catalogo', 'Catálogo'], ['negocio', 'Tu negocio'], ['cambio', 'Qué cambió']];
+  var VISTAS = [['hoy', 'Hoy'], ['nuevo', 'Nuevo pedido'], ['pedidos', 'Pedidos'], ['despachos', 'Despachos'], ['resumen', 'Resumen'], ['chat', 'Importar chat'], ['catalogo', 'Catálogo'], ['negocio', 'Tu negocio'], ['cambio', 'Qué cambió']];
   var vista = 'hoy';
   var est = P.estadoVacio();
   // Borrador del pedido que se está armando o editando
   var bor = null, ultimoLeido = null, msgTxt = '';
   var filtro = 'abiertos', busca = '';
   var dlgPedido = null;
+  var fechaRuta = '', periodo = '4';
+  var chatEst = null; // { archivo, chat, vendedor, candidatos }
 
   function $(s) { return document.querySelector(s); }
   function hoy() { return P.hoyISO(); }
@@ -62,7 +64,7 @@
     pintarTabs(); pintar();
     if (foco) $('#t-' + v).focus();
   }
-  function pintar() { ({ hoy: pintarHoy, nuevo: pintarNuevo, pedidos: pintarPedidos, catalogo: pintarCatalogo, negocio: pintarNegocio, cambio: pintarCambio })[vista](); }
+  function pintar() { ({ hoy: pintarHoy, nuevo: pintarNuevo, pedidos: pintarPedidos, despachos: pintarDespachos, resumen: pintarResumen, chat: pintarChat, catalogo: pintarCatalogo, negocio: pintarNegocio, cambio: pintarCambio })[vista](); }
   $('#tabs').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) ir(b.dataset.v); });
   $('#tabs').addEventListener('keydown', function (e) {
     var i = VISTAS.map(function (x) { return x[0]; }).indexOf(vista), n = VISTAS.length;
@@ -193,6 +195,7 @@
       '<div><label for="n-tipo">Entrega</label><select id="n-tipo" data-b="entrega.tipo"><option value="retiro"' + (bor.entrega.tipo === 'retiro' ? ' selected' : '') + '>Retira en tienda</option><option value="despacho"' + (bor.entrega.tipo === 'despacho' ? ' selected' : '') + '>Despacho</option></select></div>' +
       '<div><label for="n-fecha">Fecha de entrega o retiro</label><input id="n-fecha" type="date" data-b="entrega.fecha" value="' + h(bor.entrega.fecha) + '"></div>' +
       (bor.entrega.tipo === 'despacho' ? '<div><label for="n-dir">Dirección</label><input id="n-dir" data-b="entrega.direccion" value="' + h(bor.entrega.direccion) + '" autocomplete="off"></div>' +
+        '<div><label for="n-zona">Comuna o barrio (para la hoja de ruta)</label><input id="n-zona" data-b="entrega.zona" value="' + h(bor.entrega.zona || '') + '" autocomplete="off" placeholder="' + (cod() === 'ES' ? 'Chamberí' : 'Ñuñoa') + '"></div>' +
         '<div><label for="n-envio">Costo del despacho</label><input id="n-envio" inputmode="decimal" data-b="entrega.costo" data-num="1" value="' + (bor.entrega.costo || '') + '" placeholder="0"></div>' : '') +
       '</div>';
     html += '<h3>4. Pago</h3><div class="grid">' +
@@ -212,7 +215,7 @@
       var v = x.dataset.num ? P.leerPrecio(x.value, cod()) : x.value;
       setRuta(bor, x.dataset.b, v);
       if (x.dataset.b === 'entrega.tipo' || x.dataset.num) pintarNuevo();
-      else if (x.dataset.b !== 'notas' && x.dataset.b.indexOf('cliente') < 0 && x.dataset.b !== 'entrega.direccion') pintarNuevo();
+      else if (x.dataset.b !== 'notas' && x.dataset.b.indexOf('cliente') < 0 && x.dataset.b !== 'entrega.direccion' && x.dataset.b !== 'entrega.zona') pintarNuevo();
       return;
     }
     var tr = x.closest('tr[data-i]'); if (!tr) return;
@@ -298,6 +301,188 @@
     });
     e.target.value = '';
   });
+
+  // ---------- Despachos: hoja de ruta y etiquetas ----------
+  function pintarDespachos() {
+    var el = $('#v-despachos'), f = fechaRuta || hoy(), hr = P.hojaRuta(est.pedidos, f, cod());
+    var html = '<h2>Despachos</h2><p class="sub">Los pedidos con despacho que están confirmados o preparados y tienen entrega hasta el día que elijas (o sin fecha), agrupados por comuna o barrio. Escribe la comuna en cada pedido; si no, se toma lo que va después de la última coma de la dirección.</p>' +
+      '<div class="grid dos"><div><label for="r-fecha">Despachos hasta el día</label><input id="r-fecha" type="date" value="' + h(f) + '"></div></div>';
+    if (!hr.total.paradas) {
+      el.innerHTML = html + '<p class="vacio">No hay despachos pendientes hasta esa fecha. Los pedidos con retiro en tienda no aparecen aquí.</p>';
+      return;
+    }
+    html += '<div class="kpis"><div class="kpi"><b>' + hr.total.paradas + '</b><span>' + (hr.total.paradas === 1 ? 'parada' : 'paradas') + ' en ' + hr.zonas.length + (hr.zonas.length === 1 ? ' zona' : ' zonas') + '</span></div>' +
+      '<div class="kpi"><b>' + hr.total.unidades + '</b><span>productos a entregar</span></div>' +
+      '<div class="kpi"><b>' + h($$(hr.total.cobrar)) + '</b><span>por cobrar al entregar</span></div></div>' +
+      '<div class="acc"><button class="b prim" type="button" id="r-imp">Imprimir hoja de ruta</button><button class="b" type="button" id="r-etq">Imprimir etiquetas</button><button class="b" type="button" id="r-csv">Descargar hoja de ruta (CSV)</button></div>';
+    var orden = 0;
+    hr.zonas.forEach(function (z) {
+      html += '<h3>' + h(z.zona) + ' · ' + z.paradas.length + (z.paradas.length === 1 ? ' parada' : ' paradas') + (z.cobrar ? ' · cobrar ' + h($$(z.cobrar)) : '') + '</h3>' +
+        '<div class="tabla"><table><thead><tr><th class="num">#</th><th>Pedido</th><th>Cliente</th><th>Dirección</th><th class="num">Prod.</th><th class="num">Cobrar</th></tr></thead><tbody>' +
+        z.paradas.map(function (s) {
+          return '<tr><td class="num">' + (++orden) + '</td><td>' + h(s.id) + (s.atrasado ? ' <span class="tag t-nuevo">Atrasado</span>' : '') + (s.estado === 'confirmado' ? ' <span class="tag t-conf">Falta preparar</span>' : '') + '</td><td>' + h(s.cliente || 'Sin nombre') + (s.telefono ? '<div class="sub">' + h(s.telefono) + '</div>' : '') + '</td><td>' + h(s.direccion || '—') + '</td><td class="num">' + s.unidades + '</td><td class="num">' + (s.cobrar ? h($$(s.cobrar)) : 'Pagado') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      var enl = P.enlacesMapa(z.paradas);
+      if (enl.length) html += '<p class="sub noimp">' + enl.map(function (u, i) { return '<a href="' + h(u) + '" target="_blank" rel="noopener">🗺️ Abrir ' + (enl.length > 1 ? 'tramo ' + (i + 1) : 'la ruta') + ' en Google Maps</a>'; }).join(' · ') + ' <span>(al abrirlo, las direcciones se envían a Google; el orden lo ajustas allá)</span></p>';
+    });
+    el.innerHTML = html;
+  }
+  function pintarEtiquetas(hr) {
+    var neg = est.negocio, html = '';
+    hr.zonas.forEach(function (z) {
+      z.paradas.forEach(function (s) {
+        html += '<div class="etq"><div class="etq-de">' + h(neg.nombre || 'Remitente') + (neg.retiro ? ' · ' + h(neg.retiro) : '') + '</div>' +
+          '<div class="etq-para">' + h(s.cliente || 'Sin nombre') + '</div>' +
+          '<div>' + h(s.direccion || '') + '</div><div><b>' + h(z.zona === P.SIN_ZONA ? '' : z.zona) + '</b></div>' +
+          (s.telefono ? '<div>Tel. ' + h(s.telefono) + '</div>' : '') +
+          '<div class="etq-pie"><b>' + h(s.id) + '</b> · ' + s.unidades + (s.unidades === 1 ? ' producto' : ' productos') + (s.cobrar ? ' · <b>Cobrar ' + h($$(s.cobrar)) + '</b>' : ' · Pagado') + '</div></div>';
+      });
+    });
+    $('#etiquetas').innerHTML = html;
+  }
+  function imprimirCon(clase) {
+    document.body.classList.add(clase);
+    var fin = function () { document.body.classList.remove(clase); window.removeEventListener('afterprint', fin); };
+    window.addEventListener('afterprint', fin);
+    window.print();
+    setTimeout(fin, 1500);
+  }
+  $('#v-despachos').addEventListener('change', function (e) { if (e.target.id === 'r-fecha') { fechaRuta = e.target.value || hoy(); pintarDespachos(); $('#r-fecha').focus(); } });
+  $('#v-despachos').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var hr = P.hojaRuta(est.pedidos, fechaRuta || hoy(), cod());
+    if (b.id === 'r-imp') imprimirCon('imp-ruta');
+    else if (b.id === 'r-etq') { pintarEtiquetas(hr); imprimirCon('imp-etq'); }
+    else if (b.id === 'r-csv') descargar('hoja-de-ruta-' + hr.fecha + '.csv', P.hojaRutaACSV(hr), 'text/csv;charset=utf-8');
+  });
+
+  // ---------- Resumen: ventas y clientes ----------
+  function pintarResumen() {
+    var el = $('#v-resumen'), f = hoy();
+    var desde = periodo === 'todo' ? '' : P.semanaISO(P.sumarDias(f, -7 * (Number(periodo) - 1))).lunes;
+    var r = P.resumenVentas(est.pedidos, cod(), { desde: desde }), cl = P.clientes(est.pedidos, cod(), f);
+    var html = '<h2>Resumen de ventas</h2><p class="sub">Cuenta como venta todo pedido confirmado o más avanzado (no los «por confirmar» ni los cancelados), por la fecha en que se creó.</p>' +
+      '<div class="filtros" role="group" aria-label="Periodo">' + [['4', 'Últimas 4 semanas'], ['12', 'Últimas 12 semanas'], ['todo', 'Todo']].map(function (x) { return '<button type="button" data-per="' + x[0] + '" aria-pressed="' + (periodo === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (!r.totales.pedidos) {
+      el.innerHTML = html + '<p class="vacio">Aún no hay ventas confirmadas en este periodo.</p>';
+      return;
+    }
+    var t = r.totales;
+    html += '<div class="kpis"><div class="kpi"><b>' + h($$(t.total)) + '</b><span>vendido en ' + t.pedidos + (t.pedidos === 1 ? ' pedido' : ' pedidos') + '</span></div>' +
+      '<div class="kpi"><b>' + h($$(t.ticket)) + '</b><span>ticket promedio</span></div>' +
+      '<div class="kpi"><b>' + h($$(t.cobrado)) + '</b><span>cobrado</span></div>' +
+      '<div class="kpi"><b>' + h($$(t.porCobrar)) + '</b><span>por cobrar</span></div></div>';
+    var max = Math.max.apply(null, r.semanas.map(function (w) { return w.total; }).concat([1]));
+    html += '<h3>Por semana</h3><div class="tabla"><table><thead><tr><th>Semana</th><th class="num">Pedidos</th><th class="num">Productos</th><th class="num">Ventas</th><th class="barra-c"><span class="vh">Gráfico</span></th></tr></thead><tbody>' +
+      r.semanas.map(function (w) { return '<tr><td>' + h(w.lunes.slice(8, 10) + '-' + w.lunes.slice(5, 7) + ' al ' + w.domingo.slice(8, 10) + '-' + w.domingo.slice(5, 7)) + '</td><td class="num">' + w.pedidos + '</td><td class="num">' + w.unidades + '</td><td class="num">' + h($$(w.total)) + '</td><td class="barra-c" aria-hidden="true"><span class="barra" style="width:' + Math.round(w.total / max * 100) + '%"></span></td></tr>'; }).join('') + '</tbody></table></div>';
+    html += '<h3>Por producto</h3><div class="tabla"><table><thead><tr><th>Producto</th><th class="num">Unidades</th><th class="num">Ventas</th><th class="num">% del total</th><th class="num">Pedidos</th></tr></thead><tbody>' +
+      r.productos.slice(0, 15).map(function (x) { return '<tr><td>' + h(x.nombre) + '</td><td class="num">' + x.unidades + '</td><td class="num">' + h($$(x.monto)) + '</td><td class="num">' + String(x.participacion).replace('.', ',') + ' %</td><td class="num">' + x.pedidos + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      (r.productos.length > 15 ? '<p class="sub">Se muestran los 15 que más venden de ' + r.productos.length + '.</p>' : '');
+    var frec = cl.filter(function (c) { return c.frecuente; });
+    html += '<h3>Clientes</h3><p class="sub">' + cl.length + (cl.length === 1 ? ' cliente' : ' clientes') + ' con compras (todas las fechas); ' + frec.length + ' compraron dos veces o más. Se reconoce a un cliente por su teléfono o, si no hay, por su nombre. «Invitar a volver» arma un mensaje con lo que más compra.</p>' +
+      '<div class="tabla"><table><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Total</th><th class="num">Ticket</th><th>Última compra</th><th>Lo que más lleva</th><th><span class="vh">Mensaje</span></th></tr></thead><tbody>' +
+      cl.slice(0, 50).map(function (c, i) { return '<tr><td>' + h(c.nombre || c.telefono) + (c.frecuente ? ' <span class="tag t-entr">Frecuente</span>' : '') + '</td><td class="num">' + c.pedidos + '</td><td class="num">' + h($$(c.total)) + '</td><td class="num">' + h($$(c.ticket)) + '</td><td>' + h(P.fechaLarga(c.ultima)) + '<div class="sub">hace ' + c.diasSinComprar + (c.diasSinComprar === 1 ? ' día' : ' días') + '</div></td><td>' + h(c.favorito) + '</td><td><a class="b chico" href="' + h(P.enlaceWhatsApp(c.telefono, P.mensajeVolver(c, est.negocio), cod())) + '" target="_blank" rel="noopener">Invitar a volver</a></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="acc"><button class="b" type="button" id="s-cli">Descargar clientes (CSV)</button><button class="b" type="button" id="s-imp">Imprimir resumen</button></div>';
+    el.innerHTML = html;
+  }
+  $('#v-resumen').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.per) { periodo = b.dataset.per; pintarResumen(); var x = document.querySelector('#v-resumen [data-per="' + periodo + '"]'); if (x) x.focus(); }
+    else if (b.id === 's-cli') descargar('clientes-' + hoy() + '.csv', P.clientesACSV(P.clientes(est.pedidos, cod(), hoy())), 'text/csv;charset=utf-8');
+    else if (b.id === 's-imp') window.print();
+  });
+
+  // ---------- Importar chat exportado de WhatsApp ----------
+  var C = window.ChatWA;
+  function recalcularChat() {
+    if (!chatEst) return;
+    chatEst.candidatos = C.candidatos(chatEst.chat, chatEst.vendedor, est.catalogo, cod(), est.pedidos);
+  }
+  function pintarChat() {
+    var el = $('#v-chat');
+    var html = '<h2>Importar un chat de WhatsApp</h2>' +
+      '<p class="sub">Para encontrar pedidos en conversaciones largas. En el teléfono, abre el chat del cliente, toca el menú (⋮ en Android, el nombre del contacto en iPhone) y elige <b>Exportar chat</b> → <b>Sin archivos</b>. Guarda el .txt (si llega como .zip, ábrelo y saca el .txt) y súbelo aquí. Sirve también un grupo de pedidos.</p>' +
+      '<p class="sub">🔒 El archivo se lee en este navegador y no se guarda: solo quedan los pedidos que tú crees.</p>' +
+      '<div class="acc"><label class="b prim archivo">Subir chat (.txt)<input type="file" id="ch-imp" accept=".txt,text/plain"></label><button class="b" type="button" id="ch-ej">Probar con un chat de ejemplo</button></div>';
+    if (!est.catalogo.length) html += '<div class="err">Primero carga tu catálogo: el lector reconoce los productos comparándolos con él.</div>';
+    if (!chatEst) { el.innerHTML = html; return; }
+    var ch = chatEst.chat, lista = chatEst.autores;
+    html += '<div class="ok">«' + h(chatEst.archivo) + '»: ' + ch.mensajes.length + ' mensajes de ' + lista.length + (lista.length === 1 ? ' persona' : ' personas') + (ch.mensajes.length ? ', del ' + h(P.fechaLarga(ch.mensajes[0].fecha)) + ' al ' + h(P.fechaLarga(ch.mensajes[ch.mensajes.length - 1].fecha)) : '') + '. Fechas leídas como ' + { dmy: 'día/mes/año', mdy: 'mes/día/año', ymd: 'año/mes/día' }[ch.orden] + '.</div>';
+    if (!ch.mensajes.length) { el.innerHTML = html + '<div class="err">No encontré mensajes en el archivo. ¿Es el .txt de «Exportar chat»? Si lo abriste y guardaste con otro programa, vuelve a exportarlo.</div>'; return; }
+    html += '<div class="grid dos"><div><label for="ch-vend">¿Quién eres tú en este chat? (tus mensajes no se leen como pedidos)</label><select id="ch-vend"><option value="">Nadie: leer a todos</option>' +
+      lista.map(function (a) { return '<option value="' + h(a.autor) + '"' + (a.autor === chatEst.vendedor ? ' selected' : '') + '>' + h(a.autor) + ' (' + a.mensajes + ')</option>'; }).join('') + '</select></div></div>';
+    var cs = chatEst.candidatos, nuevos = cs.filter(function (c) { return !c.yaCreado; });
+    html += '<h3>' + cs.length + (cs.length === 1 ? ' posible pedido' : ' posibles pedidos') + '</h3>';
+    if (!cs.length) html += '<p class="vacio">No encontré mensajes que nombren productos de tu catálogo. Suma alias a tus productos («remera», «tazón») y vuelve a probar.</p>';
+    else html += '<p class="sub">Un posible pedido es todo lo que una persona escribió en un día y nombra productos de tu catálogo. «Crear pedido» lo deja «por confirmar» con la fecha del chat; revísalo en Pedidos.</p>' +
+      (nuevos.length > 1 ? '<div class="acc"><button class="b" type="button" id="ch-todos">Crear los ' + nuevos.length + ' pedidos nuevos</button></div>' : '');
+    html += cs.slice(0, 60).map(function (c, i) {
+      return '<article class="cand' + (c.yaCreado ? ' hecho' : '') + '"><div class="fila"><div><b>' + h(c.autor) + '</b> · ' + h(P.fechaLarga(c.fecha)) + ' ' + h(c.hora) + (c.conRespuesta ? ' <span class="tag t-conf">Le respondiste con un monto</span>' : '') + (c.yaCreado ? ' <span class="tag t-entr">Ya creado: ' + h(c.yaCreado) + '</span>' : '') + '</div><span class="monto">' + h($$(c.total)) + '</span></div>' +
+        '<blockquote>' + h(c.texto) + '</blockquote>' +
+        '<p class="sub">' + c.lineas.map(function (l) { return (l.confianza === 'alta' ? '' : '⚠️ ') + h(l.cantidad + ' × ' + l.nombre); }).join(' · ') + (c.dudas.length ? ' · No entendí: ' + c.dudas.map(function (d) { return '«' + h(d) + '»'; }).join(', ') : '') + '</p>' +
+        (c.yaCreado ? '' : '<div class="acc chica"><button class="b chico prim" type="button" data-cand="' + i + '">Crear pedido</button><button class="b chico" type="button" data-revisar="' + i + '">Revisar antes de crear</button></div>') + '</article>';
+    }).join('');
+    if (cs.length > 60) html += '<p class="sub">Se muestran los 60 más recientes de ' + cs.length + '.</p>';
+    el.innerHTML = html;
+  }
+  function cargarChat(nombre, txt) {
+    var ch = C.leerChat(txt), lista = C.autores(ch);
+    chatEst = { archivo: nombre, chat: ch, autores: lista, vendedor: C.adivinarVendedor(lista), candidatos: [] };
+    recalcularChat(); pintarChat();
+    aviso(ch.mensajes.length ? 'Chat leído: ' + chatEst.candidatos.length + ' posibles pedidos.' : 'No encontré mensajes en el archivo.', !ch.mensajes.length);
+  }
+  function crearDesde(c) {
+    var p = C.pedidoDesdeCandidato(c, est.pedidos, est.negocio);
+    est.pedidos.unshift(p);
+    return p;
+  }
+  $('#v-chat').addEventListener('change', function (e) {
+    if (e.target.id === 'ch-imp' && e.target.files[0]) {
+      var f = e.target.files[0];
+      if (f.size > 30 * 1024 * 1024) { aviso('El archivo pesa más de 30 MB. Exporta el chat «Sin archivos».', true); e.target.value = ''; return; }
+      leerArchivo(f, function (txt) { cargarChat(f.name, txt); });
+      e.target.value = '';
+    } else if (e.target.id === 'ch-vend') { chatEst.vendedor = e.target.value; recalcularChat(); pintarChat(); $('#ch-vend').focus(); }
+  });
+  $('#v-chat').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'ch-ej') {
+      if (!est.catalogo.length) est.catalogo = P.catalogoDesdeTabla(P.leerCSV(P.ejemploCatalogoCSV()), cod());
+      cargarChat('chat-de-ejemplo.txt', CHAT_EJEMPLO);
+    } else if (b.dataset.cand != null) {
+      var p = crearDesde(chatEst.candidatos[Number(b.dataset.cand)]);
+      guardar(); recalcularChat(); pintarTabs(); pintarChat(); aviso('Pedido ' + p.id + ' creado por confirmar. Revísalo en Pedidos.');
+    } else if (b.dataset.revisar != null) {
+      var c = chatEst.candidatos[Number(b.dataset.revisar)], q = C.pedidoDesdeCandidato(c, est.pedidos, est.negocio);
+      bor = q; msgTxt = c.texto;
+      bor.lineas = c.lineas.map(function (l) { return { productoId: l.productoId, nombre: l.nombre, cantidad: l.cantidad, precio: l.precio, confianza: l.confianza, texto: l.texto, opciones: l.opciones }; });
+      ultimoLeido = { lineas: c.lineas, dudas: c.dudas };
+      ir('nuevo');
+    } else if (b.id === 'ch-todos') {
+      var n = 0;
+      chatEst.candidatos.slice().reverse().forEach(function (x) { if (!x.yaCreado) { crearDesde(x); n++; recalcularChat(); } });
+      guardar(); recalcularChat(); pintarTabs(); pintarChat(); aviso(n + ' pedidos creados por confirmar.');
+    }
+  });
+  // Chat de ejemplo con el formato de exportación de Android en español (dd/mm/aa, hh:mm - Autor: texto; ver muestras/LEEME.md)
+  var CHAT_EJEMPLO = (function () {
+    function d(n) { var x = P.sumarDias(hoy(), -n); return x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(2, 4) + ','; }
+    return [
+      d(3) + ' 10:02 - Los mensajes y las llamadas están cifrados de extremo a extremo. Solo las personas en este chat pueden leerlos, escucharlos o compartirlos.',
+      d(3) + ' 10:02 - Rocío Díaz: Hola!! vi las velas en el catálogo',
+      d(3) + ' 10:03 - Rocío Díaz: quiero 2 velas lavanda y 3 jabones de avena',
+      d(3) + ' 10:03 - Rocío Díaz: para regalo',
+      d(3) + ' 10:15 - Tienda Ejemplo: Hola Rocío, son $28.950 en total, más la caja de regalo si la quieres. Te mando los datos de transferencia',
+      d(3) + ' 10:16 - Rocío Díaz: <Multimedia omitido>',
+      d(2) + ' 18:40 - Rocío Díaz: Gracias, ya llegó todo 😊',
+      d(1) + ' 09:12 - +56 9 7777 7777: Buenas, tienen poleras negras talla M?',
+      d(1) + ' 09:20 - Tienda Ejemplo: Sí, quedan 5. $12.990 cada una',
+      d(1) + ' 09:21 - +56 9 7777 7777: Ya, me llevo 2 poleras negras',
+      d(1) + ' 09:21 - +56 9 7777 7777: y una caja de regalo',
+      d(0) + ' 11:30 - Rocío Díaz: Hola de nuevo! ahora necesito media docena de mermeladas',
+      d(0) + ' 11:31 - Rocío Díaz: se eliminó este mensaje'
+    ].join('\n');
+  })();
 
   // ---------- Mensajes ----------
   var dlg = $('#dlg');
@@ -405,7 +590,7 @@
   function cargarEjemplo() {
     if ((est.pedidos.length || est.catalogo.length) && !confirm('El ejemplo reemplaza tu catálogo, tus pedidos y tus ajustes. ¿Seguir? (Exporta un respaldo antes si quieres conservarlos.)')) return;
     est = P.ejemplo(hoy()); bor = null; ultimoLeido = null; filtro = 'abiertos'; busca = '';
-    guardar(); ir('hoy'); aviso('Ejemplo cargado: 7 productos y 4 pedidos. Prueba «Nuevo pedido» con tu propio mensaje.');
+    guardar(); ir('hoy'); aviso('Ejemplo cargado: 7 productos, 5 pedidos abiertos y 6 ventas entregadas de las semanas anteriores. Prueba «Nuevo pedido» con tu propio mensaje.');
   }
   $('#ejemplo').addEventListener('click', cargarEjemplo);
   $('#exp-json').addEventListener('click', function () { descargar('pedido-en-chat-respaldo-' + hoy() + '.json', P.respaldo(est, hoy()), 'application/json'); });

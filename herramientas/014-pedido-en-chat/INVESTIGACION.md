@@ -99,3 +99,55 @@ Corrida del viernes 11-12-2026. Cuatro exploradores en paralelo (necesidades y n
 **Por qué no B:** el texto de la Res. 169 no se pudo leer y rige desde mayo de 2027; construirla hoy sería escribir sin fuente verificada. Queda en Propuestas con lo que falta.
 
 **Por qué no C:** las tarifas vienen de un sitio de afiliados que contradice la ayuda oficial; sin el tarifario de Transbank sería una calculadora con cifras dudosas, y además se cruza con Precio Justo.
+
+---
+
+# Corrida de continuación · fase 2 (lunes 14-12-2026)
+
+Dos exploradores en paralelo (formato del chat exportado de WhatsApp; novedades de venta por chat y despacho) y una consulta directa del orquestador a la documentación de Google Maps. Todas las fuentes de esta sección se abrieron hoy, 14-12-2026.
+
+## ¿Algo cambia el plan?
+No. El retiro de las herramientas de pedidos sigue con las mismas fechas (15-11-2026 y 28-12-2026) y no hay novedades posteriores. Dos ajustes: (1) una fuente dice que la función de pedidos nunca llegó a España, así que el texto público no promete nada específico para España sobre ese cambio; (2) los couriers no publican fechas límite oficiales de Navidad, por eso la hoja de ruta no calcula plazos de entrega.
+
+## Fuentes de la fase 2
+
+### Venta por chat y despacho
+| # | URL | Fecha de la fuente | Qué aporta |
+|---|---|---|---|
+| 30 | https://faq.whatsapp.com/945451233102323 | sin fecha | **Oficial**, vuelta a consultar: sigue entregando solo el título a un lector automático; el extracto del buscador repite las fechas y agrega que la función de pedidos no estaba en la versión de escritorio. Sin novedades. |
+| 31 | https://www.munavarsahad.pro/news/whatsapp-business-app-order-tools-removed-uae-sellers | 16-11-2026 | Recomienda exportar ya los pedidos abiertos (cliente, artículos, precio, estado del pago y del despacho): es lo que hace «Importar chat». |
+| 32 | https://meteor.com.co/blog/catalogo-de-whatsapp-business | consultada con datos al 02-12-2026 | Guía del catálogo de WhatsApp Business (hasta 10 imágenes por artículo, colecciones). Termina promocionando un producto propio. |
+| 33 | https://seveluna.substack.com/p/whatsapp-elimina-los-pedidos-pues | 07-12-2026 | Opinión: la función de pedidos «ni siquiera había llegado a España». **Sin verificar**; no se usa como dato. |
+| 34 | https://www.salesmartly.com/en/blog/docs/whatsapp-pay | sin fecha (modificada el 07-12-2026) | Confirma las fechas; los pagos a empresas dentro de WhatsApp solo en India, Brasil, México e Indonesia (no Chile ni España). |
+| 35 | https://blipdm.com/blog/instagram-shop/ | 27-11-2026 | Sin cambios nuevos para vendedores en Instagram; el pago va en la web del vendedor. |
+| 36 | https://www.correos.es/es/es/actualidad/2026/este-ano-escribe-la-felicitacion-en-lugar-de-reenviarla | 30-11-2026 | **Oficial.** Fechas de Navidad solo para postales (nacional hasta el 14-12); no hay fecha para paquetes. |
+| 37 | https://okdiario.com/tecnologia/navidad-viernes-recorta-reparto-fechas-que-marcan-paqueterias-como-seguir-tu-paquete-21390909 | 13-12-2026 | Correos, SEUR, MRW y GLS no publican fecha límite para particulares; plazos de servicio de Correos (24-48 h y 48-72 h laborables). Las fechas estimadas son cálculo del periódico. |
+| 38 | https://www.envios.cl/chilexpress | sin fecha | Sitio no oficial sobre plazos de Chilexpress; se contradice internamente. **No se usa.** En Chile no se encontró fecha de corte oficial de ningún courier. |
+| 39 | https://developers.google.com/maps/documentation/urls/get-started | sin fecha (consultada hoy) | **Oficial.** Formato de enlaces de indicaciones: `https://www.google.com/maps/dir/?api=1`, `destination`, `waypoints` separados por `|` (codificado `%7C`), `travelmode`; **hasta 3 paradas intermedias en navegadores de teléfono y 9 en el resto**; sin `origin` usa la ubicación del equipo. Por eso la hoja de ruta abre tramos de 3 paradas intermedias. |
+
+### Tendencias de la semana
+| # | URL | Fecha | Qué aporta |
+|---|---|---|---|
+| 40 | https://www.producthunt.com/leaderboard/weekly/2026/50 | semana 50 de 2026 | El top 10 son asistentes y agentes de IA para el trabajo; nada de pedidos ni despachos. |
+| 41 | https://github.com/trending?since=weekly | 14-12-2026 | Domina la IA local en hardware común y los bots para chats como WhatsApp y Telegram. |
+| 42 | https://news.ycombinator.com/show | 14-12-2026 | Varias herramientas que corren en el navegador, ninguna para pymes. Refuerza el enfoque «local primero». |
+
+### Formato del chat exportado de WhatsApp (base del lector `chat.js`)
+| # | URL | Fecha | Qué aporta |
+|---|---|---|---|
+| 43 | https://github.com/Pustur/whatsapp-chat-parser/blob/master/src/parser.ts | último commit 20-09-2024 | Librería de referencia: expresión de cabecera y cómo decide día/mes (número mayor que 12, meses que no retroceden dentro de un año, frecuencia de cambio). `chat.js` usa los dos primeros criterios. |
+| 44 | https://github.com/Pustur/whatsapp-chat-parser/blob/master/tests/parser.test.ts | 20-09-2024 | 12 variantes de cabecera con U+200E, U+00A0 y U+202F (cadenas escritas a mano); varias se copiaron a `pruebas.mjs`. |
+| 45 | https://github.com/Pustur/whatsapp-chat-parser/issues/224 | 28-05-2021 | Línea real en español con `p.` + U+00A0 + `m.` que rompía el lector. |
+| 46 | https://github.com/lucasrodes/whatstk/blob/main/whatstk/whatsapp/parser.py | 23-10-2026 | Otra estrategia: quitar U+200E/U+200F/U+202A-U+202E y normalizar espacios antes de leer. `chat.js` hace lo mismo. |
+| 47 | https://github.com/mlomb/chat-analytics/blob/main/pipeline/parse/parsers/WhatsApp.ts | sin fecha verificada | Textos en español de multimedia omitida y del aviso de cifrado. |
+| 48 | https://github.com/sandsturm/whatsapp-converter/issues/15 | 09-11-2023 | Exportación real de Android (Colombia) con U+202F en `a. m.`. |
+| 49 | Exportaciones reales publicadas en repositorios abiertos (Android en Chile, España y México; iPhone en México y Perú; 13 archivos) | 2021 a 2026 | Variantes reales: `dd-mm-aa HH:MM - `, `d/m/aa, HH:MM - `, `d/m/aaaa h:mm p. m. - ` sin coma, `[dd/mm/aa, h:mm:ss p. m.]`, `p.m.` sin espacio, `~ ` antes del nombre, teléfono entre U+202A y U+202C, CRLF en iPhone, «imagen omitida», «<adjunto: …>», «(archivo adjunto)», «Se eliminó este mensaje.» / «Este mensaje fue eliminado.», «<Se editó este mensaje.>», avisos de cifrado con el nombre del grupo como autor y líneas fuera de orden cronológico. **Prueba local:** las 2.122 líneas con fecha de los 13 archivos quedaron leídas como mensaje o aviso del sistema, sin perder ninguna. No se publican (son chats de terceros): `muestras/` reproduce su formato con personas y textos inventados. Países inferidos por prefijo y vocabulario. |
+| 50 | http://web.archive.org/web/20200622195416/https://faq.whatsapp.com/android/chats/how-to-save-your-chat-history | 22-06-2020 | **Oficial, archivada:** con archivos se exportan hasta 10.000 mensajes recientes; sin archivos, 40.000. La ayuda actual no se pudo leer (se arma con JavaScript): **sin verificar** que siga vigente, por eso la interfaz solo pide exportar «Sin archivos». |
+
+**Sin verificar:** exportaciones reales de iPhone configurados en Chile o España (no se encontró ninguna); el texto actual de la ayuda de WhatsApp sobre exportar.
+
+## Ideas nuevas para Propuestas
+- **Último Día de Despacho** (fuentes 36 y 37): agregada a `PROPUESTAS.md`, sin puntuar; en Chile no hay fechas oficiales de los couriers.
+
+## Compuerta de profundidad (continuación)
+21 enlaces nuevos abiertos el 14-12-2026 (fuentes 30 a 50; la 49 agrupa 13 archivos). Pruebas: 55 de lógica en Node y el flujo completo en Chromium (Playwright) sin errores en la consola.

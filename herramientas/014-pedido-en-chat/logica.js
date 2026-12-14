@@ -265,7 +265,7 @@
     return {
       id: siguienteNumero(pedidos), creado: fecha || hoyISO(), estado: 'nuevo',
       cliente: { nombre: '', telefono: '' }, lineas: [],
-      entrega: { tipo: 'retiro', direccion: '', costo: 0, fecha: '' },
+      entrega: { tipo: 'retiro', direccion: '', zona: '', costo: 0, fecha: '' },
       pago: { medio: '', pagado: 0 }, descuento: 0, notas: '', seguimiento: '',
       historial: [{ fecha: fecha || hoyISO(), estado: 'nuevo' }]
     };
@@ -408,8 +408,150 @@
     return r;
   }
 
+  // ---------- Resumen de ventas (fase 2) ----------
+  function sumarDias(iso, d) { var x = new Date(iso + 'T12:00:00'); x.setDate(x.getDate() + d); return hoyISO(x); }
+  // Semana ISO 8601 (lunes a domingo): { clave: '2026-W51', lunes: '2026-12-14', domingo: '2026-12-20' }
+  function semanaISO(iso) {
+    var d = new Date(iso + 'T12:00:00');
+    var dia = (d.getDay() + 6) % 7; // lunes = 0
+    var lunes = sumarDias(iso, -dia);
+    var jueves = new Date(lunes + 'T12:00:00'); jueves.setDate(jueves.getDate() + 3);
+    var ano = jueves.getFullYear();
+    var ene4 = new Date(ano + '-01-04T12:00:00');
+    var lunes1 = new Date(ene4); lunes1.setDate(ene4.getDate() - ((ene4.getDay() + 6) % 7));
+    var n = Math.round((new Date(lunes + 'T12:00:00') - lunes1) / (7 * 864e5)) + 1;
+    return { clave: ano + '-W' + String(n).padStart(2, '0'), lunes: lunes, domingo: sumarDias(lunes, 6) };
+  }
+  // Vendido = todo pedido no cancelado y confirmado o más adelante (un pedido «por confirmar» aún no es venta)
+  function esVenta(p) { return p.estado !== 'cancelado' && p.estado !== 'nuevo'; }
+  function resumenVentas(pedidos, cod, opciones) {
+    opciones = opciones || {};
+    var sem = {}, prod = {}, tot = { pedidos: 0, unidades: 0, total: 0, cobrado: 0, porCobrar: 0, porConfirmar: 0, cancelados: 0 };
+    (pedidos || []).forEach(function (p) {
+      if (opciones.desde && p.creado < opciones.desde) return;
+      if (opciones.hasta && p.creado > opciones.hasta) return;
+      if (p.estado === 'cancelado') { tot.cancelados++; return; }
+      if (p.estado === 'nuevo') { tot.porConfirmar++; return; }
+      var t = totales(p, cod), s = semanaISO(p.creado);
+      if (!sem[s.clave]) sem[s.clave] = { semana: s.clave, lunes: s.lunes, domingo: s.domingo, pedidos: 0, unidades: 0, total: 0, cobrado: 0 };
+      var w = sem[s.clave];
+      w.pedidos++; w.unidades += t.unidades; w.total += t.total; w.cobrado += Math.min(t.pagado, t.total);
+      tot.pedidos++; tot.unidades += t.unidades; tot.total += t.total; tot.cobrado += Math.min(t.pagado, t.total); tot.porCobrar += t.saldo;
+      (p.lineas || []).forEach(function (l) {
+        var k = l.productoId || 'libre:' + plegar(l.nombre);
+        if (!prod[k]) prod[k] = { id: l.productoId || null, nombre: l.nombre, unidades: 0, monto: 0, pedidos: 0 };
+        prod[k].unidades += Number(l.cantidad) || 0;
+        prod[k].monto += (Number(l.cantidad) || 0) * (Number(l.precio) || 0);
+        prod[k].pedidos++;
+      });
+    });
+    var semanas = Object.keys(sem).sort().map(function (k) { var w = sem[k]; w.total = redondear(w.total, cod); w.cobrado = redondear(w.cobrado, cod); w.ticket = w.pedidos ? redondear(w.total / w.pedidos, cod) : 0; return w; });
+    var productos = Object.keys(prod).map(function (k) { var x = prod[k]; x.monto = redondear(x.monto, cod); return x; })
+      .sort(function (a, b) { return b.monto - a.monto || b.unidades - a.unidades || a.nombre.localeCompare(b.nombre); });
+    var suma = productos.reduce(function (a, x) { return a + x.monto; }, 0);
+    productos.forEach(function (x) { x.participacion = suma ? Math.round(x.monto / suma * 1000) / 10 : 0; });
+    tot.total = redondear(tot.total, cod); tot.cobrado = redondear(tot.cobrado, cod); tot.porCobrar = redondear(tot.porCobrar, cod);
+    tot.ticket = tot.pedidos ? redondear(tot.total / tot.pedidos, cod) : 0;
+    return { semanas: semanas, productos: productos, totales: tot };
+  }
+  // Clave de cliente: el teléfono normalizado si lo hay; si no, el nombre plegado
+  function claveCliente(c, cod) { var t = normalizarTelefono(c && c.telefono, cod); return t ? 'tel:' + t : 'nom:' + plegar(c && c.nombre); }
+  function clientes(pedidos, cod, fecha) {
+    fecha = fecha || hoyISO();
+    var por = {};
+    (pedidos || []).forEach(function (p) {
+      if (!esVenta(p)) return;
+      var nom = (p.cliente && p.cliente.nombre || '').trim();
+      if (!nom && !(p.cliente && p.cliente.telefono)) return;
+      var k = claveCliente(p.cliente, cod);
+      var t = totales(p, cod);
+      if (!por[k]) por[k] = { clave: k, nombre: nom, telefono: p.cliente.telefono || '', pedidos: 0, total: 0, primera: p.creado, ultima: p.creado, productos: {} };
+      var c = por[k];
+      c.pedidos++; c.total += t.total;
+      if (p.creado < c.primera) c.primera = p.creado;
+      if (p.creado >= c.ultima) { c.ultima = p.creado; if (nom) c.nombre = nom; if (p.cliente.telefono) c.telefono = p.cliente.telefono; }
+      (p.lineas || []).forEach(function (l) { c.productos[l.nombre] = (c.productos[l.nombre] || 0) + (Number(l.cantidad) || 0); });
+    });
+    return Object.keys(por).map(function (k) {
+      var c = por[k];
+      c.total = redondear(c.total, cod);
+      c.ticket = redondear(c.total / c.pedidos, cod);
+      c.diasSinComprar = Math.max(0, Math.round((new Date(fecha + 'T12:00:00') - new Date(c.ultima + 'T12:00:00')) / 864e5));
+      var fav = Object.keys(c.productos).sort(function (a, b) { return c.productos[b] - c.productos[a] || a.localeCompare(b); });
+      c.favorito = fav[0] || '';
+      delete c.productos;
+      c.frecuente = c.pedidos >= 2;
+      return c;
+    }).sort(function (a, b) { return b.pedidos - a.pedidos || b.total - a.total || a.nombre.localeCompare(b.nombre); });
+  }
+  function clientesACSV(lista) {
+    return aCSV([['cliente', 'telefono', 'pedidos', 'total', 'ticket_promedio', 'primera_compra', 'ultima_compra', 'dias_sin_comprar', 'producto_favorito']].concat((lista || []).map(function (c) {
+      return [c.nombre, c.telefono, c.pedidos, c.total, c.ticket, c.primera, c.ultima, c.diasSinComprar, c.favorito];
+    })));
+  }
+  function mensajeVolver(c, neg) {
+    neg = neg || negocioVacio();
+    var n = (c.nombre || '').trim().split(/\s+/)[0];
+    return (n ? 'Hola, ' + n + '.' : 'Hola.') + ' Te escribo de ' + (neg.nombre || 'la tienda') + '.' +
+      (c.favorito ? ' La última vez llevaste ' + c.favorito.toLowerCase() + '; si quieres repetir, respóndeme por aquí y te lo dejo listo.' : ' Si necesitas algo, respóndeme por aquí y te lo dejo listo.') +
+      ((neg.firma || neg.nombre) ? '\n— ' + (neg.firma || neg.nombre) : '');
+  }
+
+  // ---------- Despachos: hoja de ruta y etiquetas (fase 2) ----------
+  var SIN_ZONA = 'Sin comuna o barrio';
+  // La zona escrita en el pedido manda; si no hay, se usa el último tramo de la dirección después de una coma
+  // («Av. Ejemplo 123, depto 45, Ñuñoa» → «Ñuñoa»), salvo que ese tramo parezca un depto, casa o número.
+  function zonaDe(p) {
+    var e = p.entrega || {};
+    if ((e.zona || '').trim()) return e.zona.trim();
+    var partes = String(e.direccion || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (partes.length < 2) return SIN_ZONA;
+    var ult = partes[partes.length - 1];
+    if (/\d/.test(ult) || /^(depto|dpto|departamento|casa|piso|of|oficina|torre|block|bl)\b/i.test(ult)) return SIN_ZONA;
+    return ult.charAt(0).toUpperCase() + ult.slice(1);
+  }
+  function hojaRuta(pedidos, fecha, cod) {
+    fecha = fecha || hoyISO();
+    var zonas = {}, total = { paradas: 0, unidades: 0, cobrar: 0 };
+    (pedidos || []).forEach(function (p) {
+      if (!p.entrega || p.entrega.tipo !== 'despacho') return;
+      if (p.estado !== 'confirmado' && p.estado !== 'preparado') return;
+      if (p.entrega.fecha && p.entrega.fecha > fecha) return;
+      var t = totales(p, cod), z = zonaDe(p);
+      if (!zonas[z]) zonas[z] = { zona: z, paradas: [], cobrar: 0, unidades: 0 };
+      zonas[z].paradas.push({ id: p.id, cliente: p.cliente.nombre, telefono: p.cliente.telefono, direccion: p.entrega.direccion, fecha: p.entrega.fecha, estado: p.estado, unidades: t.unidades, cobrar: t.saldo, atrasado: !!(p.entrega.fecha && p.entrega.fecha < fecha), notas: p.notas });
+      zonas[z].cobrar += t.saldo; zonas[z].unidades += t.unidades;
+      total.paradas++; total.unidades += t.unidades; total.cobrar += t.saldo;
+    });
+    var lista = Object.keys(zonas).map(function (k) {
+      var z = zonas[k];
+      z.paradas.sort(function (a, b) { return (b.atrasado - a.atrasado) || plegar(a.direccion).localeCompare(plegar(b.direccion)) || a.id.localeCompare(b.id); });
+      z.cobrar = redondear(z.cobrar, cod);
+      return z;
+    }).sort(function (a, b) { return (a.zona === SIN_ZONA) - (b.zona === SIN_ZONA) || b.paradas.length - a.paradas.length || a.zona.localeCompare(b.zona); });
+    total.cobrar = redondear(total.cobrar, cod);
+    return { fecha: fecha, zonas: lista, total: total };
+  }
+  function hojaRutaACSV(hr) {
+    var filas = [['orden', 'zona', 'pedido', 'cliente', 'telefono', 'direccion', 'fecha_entrega', 'unidades', 'cobrar_al_entregar', 'estado']], i = 0;
+    (hr.zonas || []).forEach(function (z) { z.paradas.forEach(function (s) { filas.push([++i, z.zona, s.id, s.cliente, s.telefono, s.direccion, s.fecha, s.unidades, s.cobrar, s.estado]); }); });
+    return aCSV(filas);
+  }
+  // Enlace de Google Maps con las paradas de una zona (formato público de «Maps URLs»: api=1, destination, waypoints separados por |).
+  // La documentación admite hasta 3 paradas intermedias en navegadores de teléfono y 9 en el resto
+  // (developers.google.com/maps/documentation/urls/get-started, consultada el 14-12-2026): por defecto se cortan tramos de 3.
+  function enlacesMapa(paradas, porTramo) {
+    porTramo = porTramo || 3;
+    var dirs = (paradas || []).map(function (s) { return String(s.direccion || '').trim(); }).filter(Boolean), out = [];
+    for (var i = 0; i < dirs.length; i += porTramo + 1) {
+      var tramo = dirs.slice(i, i + porTramo + 1), destino = tramo[tramo.length - 1], medio = tramo.slice(0, -1);
+      out.push('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(destino) + (medio.length ? '&waypoints=' + encodeURIComponent(medio.join('|')) : ''));
+    }
+    return out;
+  }
+
   // ---------- Exportar e importar ----------
-  var CAB_LINEAS = ['pedido', 'fecha', 'estado', 'cliente', 'telefono', 'producto', 'sku', 'cantidad', 'precio', 'subtotal_linea', 'entrega', 'direccion', 'fecha_entrega', 'costo_envio', 'descuento', 'total_pedido', 'medio_pago', 'pagado', 'saldo', 'seguimiento', 'notas'];
+  var CAB_LINEAS = ['pedido', 'fecha', 'estado', 'cliente', 'telefono', 'producto', 'sku', 'cantidad', 'precio', 'subtotal_linea', 'entrega', 'direccion', 'zona', 'fecha_entrega', 'costo_envio', 'descuento', 'total_pedido', 'medio_pago', 'pagado', 'saldo', 'seguimiento', 'notas'];
   function pedidosACSV(pedidos, cod) {
     var filas = [CAB_LINEAS];
     (pedidos || []).forEach(function (p) {
@@ -417,7 +559,7 @@
       var lineas = p.lineas && p.lineas.length ? p.lineas : [{ nombre: '', productoId: '', cantidad: 0, precio: 0 }];
       lineas.forEach(function (l, i) {
         filas.push([p.id, p.creado, p.estado, p.cliente.nombre, p.cliente.telefono, l.nombre, l.productoId || '', l.cantidad, l.precio, redondear(l.cantidad * l.precio, cod),
-          p.entrega.tipo, p.entrega.direccion, p.entrega.fecha, i === 0 ? t.envio : '', i === 0 ? t.descuento : '', i === 0 ? t.total : '', p.pago.medio, i === 0 ? t.pagado : '', i === 0 ? t.saldo : '', p.seguimiento, i === 0 ? p.notas : '']);
+          p.entrega.tipo, p.entrega.direccion, p.entrega.zona || '', p.entrega.fecha, i === 0 ? t.envio : '', i === 0 ? t.descuento : '', i === 0 ? t.total : '', p.pago.medio, i === 0 ? t.pagado : '', i === 0 ? t.saldo : '', p.seguimiento, i === 0 ? p.notas : '']);
       });
     });
     return aCSV(filas);
@@ -439,7 +581,7 @@
         p.estado = ESTADOS[v(f, 'estado')] ? v(f, 'estado') : 'nuevo';
         p.historial = [{ fecha: p.creado, estado: p.estado }];
         p.cliente = { nombre: v(f, 'cliente'), telefono: v(f, 'telefono') };
-        p.entrega = { tipo: v(f, 'entrega') === 'despacho' ? 'despacho' : 'retiro', direccion: v(f, 'direccion'), costo: leerPrecio(v(f, 'costo_envio'), cod), fecha: /^\d{4}-\d{2}-\d{2}$/.test(v(f, 'fecha_entrega')) ? v(f, 'fecha_entrega') : '' };
+        p.entrega = { tipo: v(f, 'entrega') === 'despacho' ? 'despacho' : 'retiro', direccion: v(f, 'direccion'), zona: v(f, 'zona'), costo: leerPrecio(v(f, 'costo_envio'), cod), fecha: /^\d{4}-\d{2}-\d{2}$/.test(v(f, 'fecha_entrega')) ? v(f, 'fecha_entrega') : '' };
         p.descuento = leerPrecio(v(f, 'descuento'), cod);
         p.pago = { medio: v(f, 'medio_pago'), pagado: leerPrecio(v(f, 'pagado'), cod) };
         p.seguimiento = v(f, 'seguimiento'); p.notas = v(f, 'notas');
@@ -461,11 +603,12 @@
       return { productoId: l.productoId == null ? null : String(l.productoId), nombre: String(l.nombre || '').slice(0, 200), cantidad: Math.max(0, Number(l.cantidad) || 0), precio: Math.max(0, Number(l.precio) || 0) };
     }).filter(function (l) { return l.nombre; });
     var e = p.entrega || {};
-    base.entrega = { tipo: e.tipo === 'despacho' ? 'despacho' : 'retiro', direccion: String(e.direccion || '').slice(0, 300), costo: Math.max(0, Number(e.costo) || 0), fecha: /^\d{4}-\d{2}-\d{2}$/.test(e.fecha || '') ? e.fecha : '' };
+    base.entrega = { tipo: e.tipo === 'despacho' ? 'despacho' : 'retiro', direccion: String(e.direccion || '').slice(0, 300), zona: String(e.zona || '').slice(0, 80), costo: Math.max(0, Number(e.costo) || 0), fecha: /^\d{4}-\d{2}-\d{2}$/.test(e.fecha || '') ? e.fecha : '' };
     base.pago = { medio: String((p.pago || {}).medio || '').slice(0, 60), pagado: Math.max(0, Number((p.pago || {}).pagado) || 0) };
     base.descuento = Math.max(0, Number(p.descuento) || 0);
     base.notas = String(p.notas || '').slice(0, 2000);
     base.seguimiento = String(p.seguimiento || '').slice(0, 300);
+    if (p.origen) base.origen = String(p.origen).slice(0, 120);
     base.historial = Array.isArray(p.historial) && p.historial.length ? p.historial.filter(function (h) { return h && ESTADOS[h.estado]; }).map(function (h) { return { fecha: String(h.fecha || '').slice(0, 10), estado: h.estado }; }) : base.historial;
     return base;
   }
@@ -496,28 +639,52 @@
       'Caja regalo grande;4500;CAJ-GDE;15;caja de regalo, envoltorio\n';
   }
   var MENSAJES_EJEMPLO = [
-    { cliente: 'Camila Rojas', telefono: '+56 9 1111 1111', texto: 'Hola! quiero 2 poleras verdes talla M y una taza azul porfa. ¿Me las envuelves? 🎁', entrega: 'despacho', direccion: 'Av. Ejemplo 123, depto 45', costo: 3500, dias: 1, pagado: 0, estado: 'nuevo' },
+    { cliente: 'Camila Rojas', telefono: '+56 9 1111 1111', texto: 'Hola! quiero 2 poleras verdes talla M y una taza azul porfa. ¿Me las envuelves? 🎁', entrega: 'despacho', direccion: 'Av. Ejemplo 123, depto 45', zona: 'Ñuñoa', costo: 3500, dias: 1, pagado: 0, estado: 'nuevo' },
     { cliente: 'Diego Muñoz', telefono: '+56 9 2222 2222', texto: 'Buenas, me das media docena de jabones de avena y 2 mermeladas', entrega: 'retiro', dias: 0, pagado: 0, estado: 'confirmado' },
-    { cliente: 'Paula Soto', telefono: '+56 9 3333 3333', texto: '3 velas lavanda\n1 caja regalo grande', entrega: 'despacho', direccion: 'Calle Prueba 456', costo: 3500, dias: -1, pagado: 30470, estado: 'preparado' },
-    { cliente: 'Andrés Pérez', telefono: '+56 9 4444 4444', texto: 'polera negra x2 + tazón azul', entrega: 'retiro', dias: 2, pagado: 15000, estado: 'confirmado' }
+    { cliente: 'Paula Soto', telefono: '+56 9 3333 3333', texto: '3 velas lavanda\n1 caja regalo grande', entrega: 'despacho', direccion: 'Calle Prueba 456', zona: 'Providencia', costo: 3500, dias: -1, pagado: 30470, estado: 'preparado' },
+    { cliente: 'Andrés Pérez', telefono: '+56 9 4444 4444', texto: 'polera negra x2 + tazón azul', entrega: 'retiro', dias: 2, pagado: 15000, estado: 'confirmado' },
+    { cliente: 'Javiera Fuentes', telefono: '+56 9 5555 5555', texto: 'Hola, ¿me mandas 2 tazas azules y 1 caja regalo grande? Ya te transferí', entrega: 'despacho', direccion: 'Pasaje Demo 77', zona: 'Maipú', costo: 3500, dias: 0, pagado: 'total', estado: 'preparado' }
+  ];
+  // Ventas ya entregadas de las semanas anteriores (para el resumen y los clientes frecuentes). «creado» = días antes de hoy.
+  var HISTORIAL_EJEMPLO = [
+    { cliente: 'Camila Rojas', telefono: '+56 9 1111 1111', texto: '2 velas lavanda y 1 caja regalo grande', entrega: 'despacho', direccion: 'Av. Ejemplo 123, depto 45', zona: 'Ñuñoa', costo: 3500, creado: -26 },
+    { cliente: 'Diego Muñoz', telefono: '+56 9 2222 2222', texto: 'una docena de jabones de avena', entrega: 'retiro', creado: -21 },
+    { cliente: 'Javiera Fuentes', telefono: '+56 9 5555 5555', texto: '3 mermeladas y 2 tazas azules', entrega: 'despacho', direccion: 'Pasaje Demo 77', zona: 'Maipú', costo: 3500, creado: -19 },
+    { cliente: 'Camila Rojas', telefono: '+56 9 1111 1111', texto: 'polera verde x1 + 2 jabones avena', entrega: 'despacho', direccion: 'Av. Ejemplo 123, depto 45', zona: 'Ñuñoa', costo: 3500, creado: -12 },
+    { cliente: 'Tomás Vera', telefono: '+56 9 6666 6666', texto: '2 poleras negras', entrega: 'despacho', direccion: 'Calle Muestra 12', zona: 'Providencia', costo: 3500, creado: -8 },
+    { cliente: 'Paula Soto', telefono: '+56 9 3333 3333', texto: 'vela lavanda y caja regalo grande', entrega: 'despacho', direccion: 'Calle Prueba 456', zona: 'Providencia', costo: 3500, creado: -5 }
   ];
   function ejemplo(fecha) {
     fecha = fecha || hoyISO();
     var est = estadoVacio();
     est.negocio = { nombre: 'Tienda Ejemplo', pais: 'CL', datosPago: 'Transferencia a Tienda Ejemplo · Banco de ejemplo · Cuenta 000-00000-00 · RUT 11.111.111-1 · ejemplo@correo.cl', retiro: 'Calle Ficticia 100 (lunes a sábado, 10:00 a 19:00)', plazo: 'despacho en 2 días hábiles', firma: 'Tienda Ejemplo' };
     est.catalogo = catalogoDesdeTabla(leerCSV(ejemploCatalogoCSV()), 'CL');
-    function mas(d) { var x = new Date(fecha + 'T12:00:00'); x.setDate(x.getDate() + d); return hoyISO(x); }
-    MENSAJES_EJEMPLO.forEach(function (m) {
-      var p = pedidoVacio(est.pedidos, fecha);
+    function armar(m, creado, n) {
+      var p = pedidoVacio([], creado);
+      p.id = 'P-' + String(n).padStart(4, '0');
       var leido = leerMensaje(m.texto, est.catalogo);
       p.cliente = { nombre: m.cliente, telefono: m.telefono };
       p.lineas = leido.lineas.map(function (l) { return { productoId: l.productoId, nombre: l.nombre, cantidad: l.cantidad, precio: l.precio }; });
-      p.entrega = { tipo: m.entrega, direccion: m.direccion || '', costo: m.costo || 0, fecha: mas(m.dias) };
-      p.pago = { medio: 'Transferencia', pagado: m.pagado };
+      p.entrega = { tipo: m.entrega, direccion: m.direccion || '', zona: m.zona || '', costo: m.costo || 0, fecha: '' };
       p.notas = 'Mensaje original: ' + m.texto;
+      return p;
+    }
+    var historial = HISTORIAL_EJEMPLO.map(function (m, i) {
+      var creado = sumarDias(fecha, m.creado), p = armar(m, creado, i + 1);
+      p.entrega.fecha = sumarDias(creado, 2);
+      p.pago = { medio: 'Transferencia', pagado: totales(p, 'CL').total };
+      ['confirmado', 'preparado', 'despachado'].forEach(function (e) { cambiarEstado(p, e, creado); });
+      cambiarEstado(p, 'entregado', p.entrega.fecha);
+      return p;
+    });
+    MENSAJES_EJEMPLO.forEach(function (m, i) {
+      var p = armar(m, fecha, HISTORIAL_EJEMPLO.length + i + 1);
+      p.entrega.fecha = sumarDias(fecha, m.dias);
+      p.pago = { medio: 'Transferencia', pagado: m.pagado === 'total' ? totales(p, 'CL').total : m.pagado };
       FLUJO.slice(1, FLUJO.indexOf(m.estado) + 1).forEach(function (e) { cambiarEstado(p, e, fecha); });
       est.pedidos.push(p);
     });
+    est.pedidos = est.pedidos.concat(historial);
     return est;
   }
 
@@ -528,7 +695,9 @@
     singular: singular, trozos: trozos, cantidadDe: cantidadDe, leerMensaje: leerMensaje,
     hoyISO: hoyISO, siguienteNumero: siguienteNumero, pedidoVacio: pedidoVacio, totales: totales, cambiarEstado: cambiarEstado, siguienteEstado: siguienteEstado, abierto: abierto,
     normalizarTelefono: normalizarTelefono, enlaceWhatsApp: enlaceWhatsApp, negocioVacio: negocioVacio, mensaje: mensaje, fechaLarga: fechaLarga,
-    tablero: tablero, pedidosACSV: pedidosACSV, pedidosDesdeCSV: pedidosDesdeCSV,
+    tablero: tablero, semanaISO: semanaISO, sumarDias: sumarDias, esVenta: esVenta, resumenVentas: resumenVentas, claveCliente: claveCliente, clientes: clientes, clientesACSV: clientesACSV, mensajeVolver: mensajeVolver,
+    SIN_ZONA: SIN_ZONA, zonaDe: zonaDe, hojaRuta: hojaRuta, hojaRutaACSV: hojaRutaACSV, enlacesMapa: enlacesMapa,
+    pedidosACSV: pedidosACSV, pedidosDesdeCSV: pedidosDesdeCSV,
     estadoVacio: estadoVacio, respaldo: respaldo, leerRespaldo: leerRespaldo, ejemploCatalogoCSV: ejemploCatalogoCSV, ejemplo: ejemplo
   };
   if (typeof module === 'object' && module.exports) module.exports = API;

@@ -1,7 +1,11 @@
 // Pruebas de Pedido en Chat (Node, sin dependencias): node pruebas.mjs
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-const P = createRequire(import.meta.url)('./logica.js');
+const req = createRequire(import.meta.url);
+const P = req('./logica.js');
+const C = req('./chat.js');
+import { readFileSync } from 'node:fs';
+const muestra = n => readFileSync(new URL('./muestras/' + n, import.meta.url), 'utf8');
 let n = 0; const t = (nom, f) => { f(); n++; console.log('ok', nom); };
 const cat = P.catalogoDesdeTabla(P.leerCSV(P.ejemploCatalogoCSV()), 'CL');
 const leer = txt => P.leerMensaje(txt, cat);
@@ -183,18 +187,18 @@ t('mensaje sin pago pendiente no pide comprobante', () => {
 t('tablero del ejemplo: confirmar, cobrar, preparar, atrasos y stock', () => {
   const e = P.ejemplo('2026-12-11');
   const tb = P.tablero(e.pedidos, e.catalogo, '2026-12-11', 'CL');
-  assert.deepEqual(tb.porConfirmar.map(p => p.id), ['P-0001']);
-  assert.deepEqual(tb.porCobrar.map(p => p.id), ['P-0002', 'P-0003', 'P-0004']);
+  assert.deepEqual(tb.porConfirmar.map(p => p.id), ['P-0007']);
+  assert.deepEqual(tb.porCobrar.map(p => p.id), ['P-0008', 'P-0009', 'P-0010']);
   assert.equal(tb.montoPorCobrar, 33920 + 3000 + 17970);
-  assert.deepEqual(tb.aPreparar.map(p => p.id), ['P-0002', 'P-0004']);
-  assert.deepEqual(tb.aDespachar.map(p => p.id), ['P-0003']);
-  assert.deepEqual(tb.atrasados.map(p => p.id), ['P-0003']);
-  assert.deepEqual(tb.hoy.map(p => p.id), ['P-0002']);
+  assert.deepEqual(tb.aPreparar.map(p => p.id), ['P-0008', 'P-0010']);
+  assert.deepEqual(tb.aDespachar.map(p => p.id), ['P-0009', 'P-0011']);
+  assert.deepEqual(tb.atrasados.map(p => p.id), ['P-0009']);
+  assert.deepEqual(tb.hoy.map(p => p.id), ['P-0008', 'P-0011']);
   assert.deepEqual(tb.preparacion.map(r => [r.nombre, r.cantidad]), [['Jabón artesanal avena', 6], ['Mermelada frambuesa 250 g', 2], ['Polera algodón negra', 2], ['Taza cerámica azul', 1]]);
   const vela = tb.stock.find(s => s.id === 'VEL-LAV');
   assert.deepEqual([vela.stock, vela.reservado, vela.libre], [3, 3, 0]);
   const taza = tb.stock.find(s => s.id === 'TAZ-AZU');
-  assert.equal(taza.reservado, 2);
+  assert.equal(taza.reservado, 4);
 });
 t('tablero: cancelados y entregados no cuentan', () => {
   const e = P.ejemplo('2026-12-11');
@@ -209,7 +213,7 @@ t('pedidos: CSV de ida y vuelta conserva líneas, pagos y entrega', () => {
   const csv = P.pedidosACSV(e.pedidos, 'CL');
   assert.ok(csv.startsWith('﻿pedido;fecha;estado'));
   const vuelta = P.pedidosDesdeCSV(csv, 'CL');
-  assert.equal(vuelta.length, 4);
+  assert.equal(vuelta.length, 11);
   vuelta.forEach((p, i) => {
     const o = e.pedidos[i];
     assert.equal(p.id, o.id); assert.equal(p.estado, o.estado);
@@ -238,6 +242,194 @@ t('respaldo: errores claros', () => {
 });
 t('htmlSeguro escapa lo que pega el cliente', () => {
   assert.equal(P.htmlSeguro('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
+});
+
+// ---------- Fase 2: resumen, clientes y despachos ----------
+t('semana ISO: lunes a domingo y semanas que cruzan el año', () => {
+  assert.deepEqual(P.semanaISO('2026-12-14'), { clave: '2026-W51', lunes: '2026-12-14', domingo: '2026-12-20' });
+  assert.equal(P.semanaISO('2026-12-20').clave, '2026-W51');
+  assert.equal(P.semanaISO('2021-01-03').clave, '2020-W53');
+  assert.equal(P.semanaISO('2027-01-01').clave, '2026-W53');
+  assert.equal(P.semanaISO('2027-01-04').clave, '2027-W01');
+});
+t('resumen: solo cuenta pedidos confirmados o más avanzados', () => {
+  const e = P.ejemplo('2026-12-11');
+  const r = P.resumenVentas(e.pedidos, 'CL');
+  assert.equal(r.totales.pedidos, 10); assert.equal(r.totales.porConfirmar, 1);
+  assert.equal(r.totales.total, 276110 + 21980);
+  assert.equal(r.semanas.length, 5);
+  assert.deepEqual(r.semanas[0], { semana: '2026-W46', lunes: '2026-11-09', domingo: '2026-11-15', pedidos: 1, unidades: 3, total: 24980, cobrado: 24980, ticket: 24980 });
+  assert.equal(r.productos[0].nombre, 'Jabón artesanal avena'); assert.equal(r.productos[0].unidades, 20);
+  const suma = r.productos.reduce((a, x) => a + x.participacion, 0);
+  assert.ok(Math.abs(suma - 100) < 0.5);
+  P.cambiarEstado(e.pedidos[1], 'cancelado');
+  const r2 = P.resumenVentas(e.pedidos, 'CL');
+  assert.equal(r2.totales.cancelados, 1); assert.equal(r2.totales.total, 276110 + 21980 - 33920);
+});
+t('resumen: filtro por fechas', () => {
+  const e = P.ejemplo('2026-12-11');
+  const r = P.resumenVentas(e.pedidos, 'CL', { desde: '2026-12-01' });
+  assert.equal(r.totales.pedidos, 6);
+  assert.equal(P.resumenVentas(e.pedidos, 'CL', { hasta: '2026-11-20' }).totales.pedidos, 2);
+});
+t('clientes: agrupa por teléfono aunque cambie cómo se escribe', () => {
+  const e = P.ejemplo('2026-12-11');
+  e.pedidos.find(p => p.id === 'P-0004').cliente = { nombre: 'Cami', telefono: '911111111' };
+  const cl = P.clientes(e.pedidos, 'CL', '2026-12-11');
+  const cami = cl.find(c => c.clave === 'tel:56911111111');
+  assert.equal(cami.pedidos, 2); assert.equal(cami.total, 24980 + 24470);
+  assert.equal(cami.nombre, 'Cami'); assert.equal(cami.diasSinComprar, 12); assert.ok(cami.frecuente);
+  assert.equal(cl[0].nombre, 'Diego Muñoz'); assert.equal(cl[0].favorito, 'Jabón artesanal avena');
+  assert.equal(cl.filter(c => c.frecuente).length, 4);
+});
+t('clientes: sin teléfono se agrupa por nombre; el pedido por confirmar no cuenta', () => {
+  const ps = [P.pedidoVacio([], '2026-12-01'), P.pedidoVacio([], '2026-12-05'), P.pedidoVacio([], '2026-12-06')];
+  ps.forEach((p, i) => { p.id = 'P-' + i; p.cliente = { nombre: i === 1 ? 'josé  ' : 'José', telefono: '' }; p.lineas = [{ productoId: 'x', nombre: 'Pan', cantidad: 1, precio: 1000 }]; });
+  P.cambiarEstado(ps[0], 'confirmado'); P.cambiarEstado(ps[1], 'entregado');
+  const cl = P.clientes(ps, 'CL', '2026-12-10');
+  assert.equal(cl.length, 1); assert.equal(cl[0].pedidos, 2); assert.equal(cl[0].ultima, '2026-12-05');
+  const csv = P.clientesACSV(cl);
+  assert.ok(csv.includes('cliente;telefono;pedidos;total'));
+});
+t('mensaje para volver a comprar', () => {
+  const m = P.mensajeVolver({ nombre: 'Paula Soto', favorito: 'Vela de soya lavanda' }, { nombre: 'Tienda Ejemplo', firma: '' });
+  assert.ok(m.startsWith('Hola, Paula.')); assert.ok(m.includes('vela de soya lavanda')); assert.ok(m.endsWith('— Tienda Ejemplo'));
+});
+t('zona: la escrita manda; si no, el último tramo de la dirección', () => {
+  assert.equal(P.zonaDe({ entrega: { zona: ' Maipú ', direccion: 'x, Ñuñoa' } }), 'Maipú');
+  assert.equal(P.zonaDe({ entrega: { direccion: 'Av. Ejemplo 123, depto 45, ñuñoa' } }), 'Ñuñoa');
+  assert.equal(P.zonaDe({ entrega: { direccion: 'Av. Ejemplo 123, depto 45' } }), P.SIN_ZONA);
+  assert.equal(P.zonaDe({ entrega: { direccion: 'Calle 5, 3B' } }), P.SIN_ZONA);
+  assert.equal(P.zonaDe({ entrega: { direccion: 'Calle Mayor 3' } }), P.SIN_ZONA);
+});
+t('hoja de ruta: solo despachos confirmados o preparados hasta la fecha, por zona', () => {
+  const e = P.ejemplo('2026-12-11');
+  let hr = P.hojaRuta(e.pedidos, '2026-12-11', 'CL');
+  assert.deepEqual(hr.zonas.map(z => [z.zona, z.paradas.map(s => s.id)]), [['Maipú', ['P-0011']], ['Providencia', ['P-0009']]]);
+  assert.equal(hr.total.cobrar, 3000); assert.equal(hr.zonas[1].paradas[0].atrasado, true);
+  // el pedido por confirmar no entra; al confirmarlo entra el día de su entrega
+  const cami = e.pedidos.find(p => p.id === 'P-0007'); P.cambiarEstado(cami, 'confirmado');
+  assert.equal(P.hojaRuta(e.pedidos, '2026-12-11', 'CL').total.paradas, 2);
+  hr = P.hojaRuta(e.pedidos, '2026-12-12', 'CL');
+  assert.equal(hr.total.paradas, 3); assert.equal(hr.total.cobrar, 3000 + 36470);
+  const csv = P.hojaRutaACSV(hr);
+  assert.ok(csv.includes('orden;zona;pedido')); assert.equal(csv.trim().split('\r\n').length, 4);
+});
+t('enlaces de mapa: tramos de 3 paradas intermedias y direcciones codificadas', () => {
+  const u = P.enlacesMapa([1, 2, 3, 4, 5].map(i => ({ direccion: 'Calle ' + i + ', Ñuñoa' })));
+  assert.equal(u.length, 2);
+  assert.ok(u[0].startsWith('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=Calle%204%2C%20%C3%91u%C3%B1oa&waypoints='));
+  assert.ok(u[0].includes('%7C')); assert.equal(P.enlacesMapa([{ direccion: '' }]).length, 0);
+});
+t('zona viaja en el CSV y en el respaldo', () => {
+  const e = P.ejemplo('2026-12-11');
+  const v = P.pedidosDesdeCSV(P.pedidosACSV(e.pedidos, 'CL'), 'CL');
+  assert.equal(v.find(p => p.id === 'P-0011').entrega.zona, 'Maipú');
+  const r = P.leerRespaldo(P.respaldo(e));
+  assert.equal(r.pedidos.find(p => p.id === 'P-0009').entrega.zona, 'Providencia');
+});
+
+// ---------- Fase 2: chat exportado de WhatsApp ----------
+const U = { LRM: String.fromCharCode(0x200E), NNB: String.fromCharCode(0x202F), NB: String.fromCharCode(0xA0) };
+t('chat: variantes de cabecera de whatsapp-chat-parser y de exportaciones reales', () => {
+  const casos = [
+    '3/6/18, 1:55 p.m. - a: m',
+    '[3/6/18 1:55:00 p. m.] a: m',
+    U.LRM + '[3/6/18 1:55:00 p. m.] a: m',
+    '3/6/2018 1:55 p.' + U.NB + 'm. - a: m',
+    '3/6/18, 1:55' + U.NNB + 'PM - a: m',
+    '3/6/18, 1:55' + U.NNB + 'p.' + U.NNB + 'm. - a: m',
+    '[3/6/18, 1:55:00' + U.NNB + 'p.m.] a: m',
+    '03-06-18 13:55 - a: m'
+  ];
+  casos.forEach(c => {
+    const ch = C.leerChat(c);
+    assert.equal(ch.mensajes.length, 1, c);
+    assert.deepEqual([ch.mensajes[0].fecha, ch.mensajes[0].hora, ch.mensajes[0].autor, ch.mensajes[0].texto], ['2018-06-03', '13:55', 'a', 'm'], c);
+  });
+});
+t('chat: 12 a. m. es medianoche y 12 p. m. mediodía', () => {
+  assert.equal(C.leerChat('1/2/26, 12:05 a. m. - a: x').mensajes[0].hora, '00:05');
+  assert.equal(C.leerChat('1/2/26, 12:05 p. m. - a: x').mensajes[0].hora, '12:05');
+});
+t('chat: orden día/mes con todas las fechas del archivo', () => {
+  assert.equal(C.leerChat('7/21/26, 16:27 - a: x').orden, 'mdy');
+  assert.equal(C.leerChat('21/7/26, 16:27 - a: x').orden, 'dmy');
+  assert.equal(C.leerChat('2026/07/21 16:27 - a: x').orden, 'ymd');
+  assert.equal(C.leerChat('4/5/22, 20:33 - a: x\n7/5/23, 19:30 - a: y').orden, 'dmy');
+  // sin números mayores que 12: gana la posición que no retrocede (los meses solo avanzan)
+  assert.equal(C.leerChat('1/3/26, 10:00 - a: x\n2/3/26, 10:00 - a: x\n1/4/26, 10:00 - a: x').orden, 'dmy');
+  assert.equal(C.leerChat('3/1/26, 10:00 - a: x\n3/2/26, 10:00 - a: x\n4/1/26, 10:00 - a: x').orden, 'mdy');
+  assert.equal(C.leerChat('1/12/26, 10:00 - a: x\n3/1/27, 10:00 - a: y').mensajes[1].fecha, '2027-01-03');
+});
+t('chat: varias líneas, avisos del sistema, adjuntos y borrados', () => {
+  const ch = C.leerChat(muestra('android-es.txt'));
+  assert.equal(ch.sistema, 2);
+  const m = ch.mensajes.find(x => x.hora === '10:22');
+  assert.equal(m.texto, 'Vale, pues quiero 3 velas lavanda\ny 2 jabones de avena');
+  assert.equal(ch.mensajes.filter(x => x.adjunto).length, 2);
+  assert.ok(!ch.mensajes.some(x => /Se editó/.test(x.texto)));
+  const ip = C.leerChat(muestra('iphone.txt'));
+  assert.equal(ip.sistema, 3, 'creaste el grupo, cifrado con autor y autor sin texto');
+  assert.deepEqual(C.autores(ip).map(a => a.autor).sort(), ['+56 9 0000 0003', 'Sofía Ejemplo', 'Tienda Ejemplo']);
+  const sofia = ip.mensajes[0];
+  assert.equal(sofia.texto, 'Hola! quiero una polera verde\ny 2 tazas azules'); assert.ok(sofia.adjunto);
+  assert.ok(ip.mensajes.find(x => x.borrado));
+});
+t('chat: el archivo fuera de orden se ordena por fecha y hora', () => {
+  const ch = C.leerChat(muestra('android-cl.txt'));
+  assert.equal(ch.sistema, 3);
+  const horas = ch.mensajes.map(m => m.hora);
+  assert.deepEqual(horas, horas.slice().sort());
+});
+t('chat: adivina al vendedor por quién escribe montos', () => {
+  ['android-es.txt', 'android-cl.txt', 'android-mx.txt', 'iphone.txt'].forEach(n => {
+    assert.equal(C.adivinarVendedor(C.autores(C.leerChat(muestra(n)))), 'Tienda Ejemplo', n);
+  });
+  assert.equal(C.adivinarVendedor(C.autores(C.leerChat('1/2/26, 10:00 - a: hola'))), '');
+});
+t('chat: consultas sin cantidad no suman al pedido', () => {
+  assert.ok(C.esConsulta('Hola, tienen jabón de avena?')); assert.ok(C.esConsulta('¿tienen poleras negras talla M?'));
+  assert.ok(!C.esConsulta('me mandas una caja regalo grande y media docena de mermeladas?'));
+  assert.ok(!C.esConsulta('quiero 2 tazas'));
+});
+t('chat: candidatos de cada muestra con cantidades correctas', () => {
+  const esperado = {
+    'android-es.txt': [['2026-12-09', [[1, 'CAJ-GDE'], [6, 'MER-FRA']]], ['2026-12-02', [[3, 'VEL-LAV'], [2, 'JAB-AVE']]]],
+    'android-cl.txt': [['2026-12-14', [[4, 'TAZ-AZU']]], ['2026-12-14', [[2, 'POL-NEG']]]],
+    'android-mx.txt': [['2026-12-11', [[5, 'JAB-AVE']]]],
+    'iphone.txt': [['2026-12-04', [[3, 'JAB-AVE']]], ['2026-12-03', [[1, 'POL-VER'], [2, 'TAZ-AZU']]]]
+  };
+  Object.keys(esperado).forEach(n => {
+    const cs = C.candidatos(C.leerChat(muestra(n)), 'Tienda Ejemplo', cat, 'CL', []);
+    assert.deepEqual(cs.map(c => [c.fecha, c.lineas.map(l => [l.cantidad, l.productoId])]), esperado[n], n);
+  });
+});
+t('chat: del candidato al pedido, con teléfono, fecha del chat y sin duplicar', () => {
+  const ch = C.leerChat(muestra('android-cl.txt'));
+  let cs = C.candidatos(ch, 'Tienda Ejemplo', cat, 'CL', []);
+  const c = cs[0];
+  assert.equal(c.telefono, '+56 9 0000 0001'); assert.equal(c.conRespuesta, true); assert.equal(c.total, 27960);
+  const p = C.pedidoDesdeCandidato(c, [], { pais: 'CL' });
+  assert.equal(p.estado, 'nuevo'); assert.equal(p.creado, '2026-12-14');
+  assert.equal(p.cliente.telefono, '+56 9 0000 0001'); assert.equal(p.cliente.nombre, '');
+  assert.equal(P.totales(p, 'CL').total, 27960); assert.ok(p.notas.startsWith('Del chat del 14-12 (09:20)'));
+  cs = C.candidatos(ch, 'Tienda Ejemplo', cat, 'CL', [p]);
+  assert.equal(cs[0].yaCreado, p.id); assert.equal(cs[1].yaCreado, '');
+  // el origen sobrevive al respaldo
+  const r = P.leerRespaldo(P.respaldo({ negocio: P.negocioVacio(), catalogo: cat, pedidos: [p] }));
+  assert.equal(r.pedidos[0].origen, c.origen);
+});
+t('chat: una mención sin cantidad no suma si el producto ya viene con cantidad', () => {
+  const ch = C.leerChat('11/12/26, 10:02 - R: Hola!! vi las velas en el catálogo\n11/12/26, 10:03 - R: quiero 2 velas lavanda y 3 jabones de avena\n11/12/26, 10:04 - R: y 1 vela más\n11/12/26, 10:05 - R: una taza azul');
+  const c = C.candidatos(ch, '', cat, 'CL', [])[0];
+  assert.deepEqual(c.lineas.map(l => [l.cantidad, l.productoId]), [[3, 'VEL-LAV'], [3, 'JAB-AVE'], [1, 'TAZ-AZU']]);
+});
+t('chat: archivo vacío o ajeno no rompe', () => {
+  assert.equal(C.leerChat('').mensajes.length, 0);
+  assert.equal(C.leerChat('nombre;precio\nPolera;12990').mensajes.length, 0);
+  assert.equal(C.leerChat('99/99/99, 10:00 - a: x').mensajes.length, 0);
+  assert.equal(C.leerChat('1/2/26, 25:61 - a: x').mensajes.length, 0);
 });
 
 console.log('\n' + n + ' pruebas pasaron');
