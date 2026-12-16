@@ -1,0 +1,23 @@
+/* Cobro en Regla: ajustes sobre la base común del laboratorio */
+:root{--acento:#1f3f8f}
+dialog{max-width:min(760px,96vw)}
+.dlg-c textarea{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:.92rem;min-height:240px}
+.escalera{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 0;padding:0;list-style:none;font-size:.78rem}
+.escalera li{border:1px solid var(--borde);border-radius:999px;padding:2px 10px;background:#fff;color:var(--suave)}
+.escalera li.hecho{background:#e8f5ec;border-color:#9ccfae;color:var(--ok)}
+.escalera li.sigue{background:#eef2fc;border-color:#9fb2e3;color:var(--acento);font-weight:700}
+.accion{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.accion p{margin:2px 0 0}
+.total-ley{font-size:1.5rem;font-weight:800;color:var(--acento);font-variant-numeric:tabular-nums}
+.ant{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.ant>div{border:1px solid var(--borde);border-radius:10px;padding:8px;text-align:center;background:#fbfcfa;font-size:.82rem}
+.ant b{display:block;font-size:1rem;font-variant-numeric:tabular-nums}
+.ant .barra{margin-top:6px;height:8px;background:#e3e7e1;border-radius:6px;overflow:hidden;display:block}
+.ant .barra>i{display:block;height:100%;background:var(--acento)}
+.form{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:700px){.form{grid-template-columns:repeat(3,1fr)}.form .ancho{grid-column:1/-1}}
+.check{display:flex;gap:8px;align-items:center;font-weight:400}.check input{width:auto;min-height:0}
+.ley p{max-width:760px}.ley h3{margin-top:18px}
+.fuente{font-size:.82rem;color:var(--suave)}
+.accion>div{flex:1 1 20em}
+@media(max-width:560px){.ant{grid-template-columns:repeat(2,1fr)}}

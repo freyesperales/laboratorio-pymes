@@ -1,0 +1,6 @@
+Nº factura;Fecha;Fecha de vencimiento;Cliente;Importe;Cobrado
+2026/118;15/10/2026;14/11/2026;Gestoría Ejemplo S.L.;605,00;0,00
+2026/121;22/10/2026;;Bar Ejemplo C.B.;1.452,00;500,00
+2026/127;03/11/2026;03/12/2026;Comercial Ejemplo S.A.;2.299,90;
+2026/131;12/11/2026;27/12/2026;Estudio Ejemplo;363,00;0
+2026/133;20/11/2026;;;121,00;

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobro en Regla · cobra tus facturas atrasadas con lo que dice la ley en Chile y España</title>
+<meta name="description" content="Plataforma gratuita para pymes: anota tus facturas impagas y te dice cuánto te deben con el interés y la compensación que fija la ley (Ley 19.983 en Chile, Ley 3/2004 en España), a quién cobrar hoy y qué mensaje enviar en cada etapa, hasta la propuesta de negociación previa que exige España antes de demandar. En español, sin registro y sin subir tus datos a ningún servidor.">
+<meta name="theme-color" content="#1f3f8f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="propio.css">
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<div class="cont">
+<header>
+  <h1>Cobro en Regla</h1>
+  <p>Casi todas las pymes trabajan con facturas que se pagan tarde. La ley te da un plazo de <b>30 días</b> y, si se pasa, <b>intereses y una compensación automática</b> que casi nadie cobra porque no sabe cuánto es. <b>Anota tus facturas impagas</b> y Cobro en Regla te dice cuánto te deben de verdad, a quién cobrar hoy y <b>qué mensaje enviar en cada etapa</b>, con las reglas de <b>Chile</b> o de <b>España</b>.</p>
+  <span class="priv">🔒 Tus facturas y los datos de tus clientes se guardan en este navegador: no se suben a ningún servidor</span>
+  <ol class="guia" aria-label="Cómo funciona">
+    <li><span class="paso-n">1</span><b>Elige tu país.</b> Chile (Ley 19.983) o España (Ley 3/2004). Las tasas oficiales vienen precargadas donde se pudieron verificar.</li>
+    <li><span class="paso-n">2</span><b>Anota o importa tus facturas.</b> Cliente, número, fecha y monto. Sirve la planilla de tu programa de facturación.</li>
+    <li><span class="paso-n">3</span><b>Mira el tablero.</b> Qué está por vencer, qué está vencido, cuánto suman el interés y la compensación.</li>
+    <li><span class="paso-n">4</span><b>Cobra paso a paso.</b> Recordatorio, aviso, requerimiento con intereses y, en España, la propuesta de negociación previa.</li>
+  </ol>
+</header>
+
+<ol class="pasos" id="tabs" role="tablist" aria-label="Secciones"></ol>
+
+<main id="principal">
+<section id="v-hoy" class="caja" role="tabpanel" aria-labelledby="t-hoy"></section>
+<section id="v-facturas" class="caja" role="tabpanel" aria-labelledby="t-facturas" hidden></section>
+<section id="v-nueva" class="caja" role="tabpanel" aria-labelledby="t-nueva" hidden></section>
+<section id="v-clientes" class="caja" role="tabpanel" aria-labelledby="t-clientes" hidden></section>
+<section id="v-importar" class="caja" role="tabpanel" aria-labelledby="t-importar" hidden></section>
+<section id="v-reglas" class="caja" role="tabpanel" aria-labelledby="t-reglas" hidden></section>
+<section id="v-ley" class="caja" role="tabpanel" aria-labelledby="t-ley" hidden></section>
+</main>
+
+<div id="msg" role="status" aria-live="polite"></div>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <div class="dlg-c">
+    <h2 id="dlg-t">Factura</h2>
+    <div id="dlg-cuerpo"></div>
+    <div class="acc"><button class="b" type="button" id="dlg-cerrar">Cerrar</button></div>
+  </div>
+</dialog>
+
+<section class="caja">
+  <h2>Tus datos: respaldo y traslado</h2>
+  <p class="sub">Tus facturas, gestiones y ajustes viven en este navegador. Descarga un respaldo cada semana, o para seguir en otro equipo.</p>
+  <div class="acc">
+    <button class="b prim" id="ejemplo" type="button">Probar con un ejemplo</button>
+    <button class="b" id="exp-json" type="button">Exportar respaldo (JSON)</button>
+    <label class="b archivo">Importar respaldo<input type="file" id="imp-json" accept=".json,application/json"></label>
+    <button class="b" id="exp-csv" type="button">Exportar planilla (CSV)</button>
+    <button class="b" id="exp-ics" type="button">Vencimientos al calendario (.ics)</button>
+    <button class="b" id="borrar" type="button">Borrar todo</button>
+  </div>
+</section>
+
+<footer>
+  <p>Plataforma gratuita del Laboratorio Pymes de LAURA · <a href="https://laura.lat">laura.lat</a> · <a href="https://farp.dev">farp.dev</a> · <a href="https://wa.me/56999968482">¿Quieres automatizar la cobranza de tu empresa? Escríbenos</a></p>
+  <p>🔒 Tus datos no salen de tu navegador. «Abrir en WhatsApp» solo arma un enlace wa.me con el texto; lo envías tú. Cobro en Regla es una calculadora y un organizador: <b>no es asesoría legal</b>. Antes de una demanda, revisa tu caso con un abogado o tu gestoría. Código abierto (MIT) en <a href="https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/015-cobro-en-regla">GitHub</a>.</p>
+</footer>
+</div>
+<script src="logica.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

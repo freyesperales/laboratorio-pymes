@@ -1,5 +1,5 @@
 {
- "ultimo_numero": 14,
+ "ultimo_numero": 15,
  "herramientas": [
   {
    "n": 1,
@@ -246,6 +246,22 @@
     "pruebas": 55,
     "nota": "Importar chat exportado (Android e iPhone), resumen de ventas, clientes frecuentes, hoja de ruta por zona con Google Maps y etiquetas. Lector validado con 13 exportaciones reales públicas (2.122 líneas)."
    }
+  },
+  {
+   "n": 15,
+   "fecha": "2026-12-16",
+   "nombre": "Cobro en Regla",
+   "slug": "015-cobro-en-regla",
+   "gancho": "Anota tus facturas impagas: te dice cuánto te deben de verdad con el interés y la compensación que fija la ley en Chile o España, a quién cobrar hoy y qué mensaje enviar en cada etapa.",
+   "categoria": "Cobranza y facturas",
+   "tipo": "nueva",
+   "fases": "1/2",
+   "demo_url": "https://freyesperales.github.io/laboratorio-pymes/herramientas/015-cobro-en-regla/",
+   "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/015-cobro-en-regla",
+   "estado": "en-fases",
+   "enlaces_investigacion": 32,
+   "minutos": 19,
+   "nota": "Compuerta de profundidad: 32 fuentes consultadas el 16-12-2026 (tasas del BOE, Ley 3/2004 consolidada y LO 1/2025 leídas en el BOE; arts. 2 bis y 2 ter de la Ley 19.983 por cita textual de la CNC), 3 propuestas con jurado (17/15/15), 33 pruebas de lógica y 34 comprobaciones en Chromium sin errores de consola."
   }
  ]
 }

@@ -1,0 +1,27 @@
+{
+  "n": 15,
+  "slug": "015-cobro-en-regla",
+  "nombre": "Cobro en Regla",
+  "fases_total": 2,
+  "fase_actual": 1,
+  "plan": [
+    {
+      "fase": 1,
+      "objetivo": "Facturas, plazos legales, interés y compensación por país (Chile y España), tablero de hoy, escalera de cobro con mensajes y negociación previa, pagos parciales, clientes, importación y exportación CSV, calendario .ics, respaldo y sin conexión",
+      "hecho": true
+    },
+    {
+      "fase": 2,
+      "objetivo": "Estado de cuenta imprimible por cliente, liquidación de intereses en PDF/impresión, importación del registro de ventas del SII y de programas de facturación españoles, cobro por lote, aviso de los 8 días para reclamar facturas en Chile",
+      "hecho": false
+    }
+  ],
+  "siguiente_paso": "Fase 2: empezar por el estado de cuenta por cliente (vista imprimible con @media print) y la liquidación de intereses; después el importador del registro de ventas del SII (buscar un ejemplo público del CSV y sus columnas antes de programar).",
+  "decisiones": [
+    "Chile: base 360 días; comisión del 1 % sobre el saldo al vencer; sin tasa precargada porque la vigente de la CMF no se pudo leer en fuente oficial (el ejemplo usa 20 % marcado como EJEMPLO).",
+    "España: base 365 días, tramos por semestre (10,15 % y 10,40 % de 2026 verificados en el BOE) y por abono; 40 € por factura.",
+    "Escalera: recordatorio (5 días antes) → aviso de vencida (hasta 7 días) → requerimiento con intereses → España: propuesta de negociación previa (30 días naturales, LO 1/2025) / Chile: plan de pago. Espera 4 días entre gestiones.",
+    "Categoría nueva: Cobranza y facturas (la 014 fue Ventas y WhatsApp)."
+  ],
+  "actualizado": "2026-12-16"
+}
