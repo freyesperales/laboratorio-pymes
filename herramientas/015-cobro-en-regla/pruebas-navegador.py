@@ -40,6 +40,7 @@ with sync_playwright() as p:
     chequear(kpis[0].startswith('$'), 'montos en pesos')
     chequear(pg.locator('#v-hoy .item').count() >= 3, 'lista de acciones de hoy')
     pg.screenshot(path=os.path.join(SAL, 'hoy-chile.png'), full_page=True)
+    chequear('Plazo de reclamo abierto' in pg.inner_text('#v-hoy'), 'fase 2: aviso de los 8 días para reclamar (Chile)')
 
     # Abrir la factura más atrasada y revisar el desglose
     pg.locator('#v-hoy [data-abrir]').first.click()
@@ -121,6 +122,40 @@ with sync_playwright() as p:
     pg.click('#borrar'); chequear('Todavía no tienes facturas' in pg.inner_text('#v-hoy'), 'borrar todo')
     pg.set_input_files('#imp-json', ruta); pg.wait_for_timeout(300)
     chequear('Respaldo importado' in pg.inner_text('#msg'), 'importa el respaldo')
+
+    # ---------- Fase 2 ----------
+    # Estado de cuenta imprimible
+    pg.click('#t-clientes')
+    pg.locator('#v-clientes [data-ec]').first.click()
+    pg.wait_for_selector('#impresion .doc')
+    chequear('Estado de cuenta' in pg.inner_text('#impresion') and 'Totales' in pg.inner_text('#impresion'), 'fase 2: estado de cuenta por cliente')
+    pg.evaluate("document.body.classList.add('imprimiendo-doc')"); pg.emulate_media(media='print')
+    vis = pg.evaluate("[getComputedStyle(document.querySelector('main')).display, getComputedStyle(document.querySelector('#impresion')).display, getComputedStyle(document.querySelector('#imp-print').parentElement).display]")
+    chequear(vis == ['none', 'block', 'none'], 'fase 2: al imprimir solo sale el documento ' + str(vis))
+    pg.pdf(path=os.path.join(SAL, 'estado-de-cuenta.pdf'), format='A4')
+    pg.emulate_media(media='screen'); pg.evaluate("document.body.classList.remove('imprimiendo-doc')")
+    pg.screenshot(path=os.path.join(SAL, 'estado-de-cuenta.png'), full_page=True)
+    # Liquidación de intereses desde la ficha
+    pg.click('#t-facturas'); pg.fill('#busca', 'Distribuidora')
+    pg.locator('#v-facturas [data-abrir]').first.click(); pg.wait_for_selector('#dlg[open]')
+    pg.click('#d-liq')
+    pg.wait_for_selector('#impresion .doc')
+    chequear('Liquidación de intereses' in pg.inner_text('#impresion') and 'Fórmula por tramo' in pg.inner_text('#impresion'), 'fase 2: liquidación de intereses imprimible')
+    pg.click('#imp-cerrar'); chequear(pg.locator('#impresion').is_hidden(), 'fase 2: cerrar el documento')
+    # Cobro en lote
+    pg.click('#t-lote')
+    n = pg.locator('#v-lote .lote-item').count()
+    chequear(n >= 1, 'fase 2: mensajes del lote (' + str(n) + ')')
+    pg.screenshot(path=os.path.join(SAL, 'lote.png'), full_page=True)
+    pg.locator('#v-lote [data-l-marcar]').first.click()
+    chequear('Anotado' in pg.inner_text('#msg') and pg.locator('#v-lote .lote-item').count() == n - 1, 'fase 2: anotar un mensaje del lote')
+    # Importadores
+    pg.click('#t-importar'); pg.click('#imp-ej-sii'); pg.wait_for_selector('#imp-ok')
+    t2 = pg.inner_text('#imp-res')
+    chequear('Registro de Compras y Ventas' in t2 and '4 facturas listas' in t2 and 'nota de crédito' in t2.lower() and 'Chile' in t2, 'fase 2: importa el registro del SII')
+    pg.click('#imp-ej-aeat'); pg.wait_for_selector('#imp-ok')
+    t3 = pg.inner_text('#imp-res')
+    chequear('Libro registro de facturas expedidas' in t3 and '3 facturas listas' in t3, 'fase 2: importa el libro de la AEAT')
 
     # Teléfono
     m = ctx.new_page(); m.set_viewport_size({'width': 390, 'height': 844}); m.goto('https://lab.test/index.html')

@@ -91,3 +91,31 @@ Corrida del miércoles 16-12-2026. Cuatro exploradores en paralelo (necesidades 
 - Chile: **no se precarga la tasa** porque la vigente no se pudo leer en una fuente oficial (el sitio de la CMF y el Diario Oficial no entregaron el texto); la interfaz pide cargarla con su período. El ejemplo usa un 20 % marcado como «tasa de EJEMPLO».
 - España: interés simple con base de 365 días, tramos por semestre y por cada abono. Los 40 € se aplican por factura.
 - La Ley 3/2004 consolidada en el BOE figura con última modificación del 01-10-2014; si hubiera cambios posteriores en los arts. 4 a 8, no se reflejan.
+
+
+---
+
+## Corrida de continuación · fase 2 (18-12-2026)
+
+Dos exploradores en paralelo: uno para los formatos de importación y las normas que usa la fase 2, otro para tendencias de la semana (alimenta `PROPUESTAS.md`). Todas las fuentes se consultaron el 18-12-2026. Las dos claves (art. 3 de la Ley 19.983 y columnas del registro del SII) se comprobaron una segunda vez directamente antes de programar.
+
+| # | Fuente | Fecha de la fuente | Qué aporta |
+|---|---|---|---|
+| 1 | [SII: texto de la Ley 19.983 (PDF de LeyChile)](https://www.sii.cl/factura_electronica/ley19983.pdf) | generado el 13-03-2017 (redacción del art. 3 según Ley 20.956, D.O. 26-10-2016) | Art. 3: reclamo «dentro de los ocho días corridos siguientes a su recepción»; si no se reclama, la factura queda irrevocablemente aceptada. Base del aviso de 8 días |
+| 2 | [LeyChile: Ley 19.983 vigente (JSON)](https://nuevo.leychile.cl/servicios/Navegar/get_norma_json?idNorma=233421) | texto vigente | Arts. 4, 5 y 9: presunción de entrega, mérito ejecutivo si no fue reclamada y consta la recepción, cesión |
+| 3 | [lib-cl-sii-python, rcv/parse_csv.py](https://raw.githubusercontent.com/fyntex/lib-cl-sii-python/develop/src/cl_sii/rcv/parse_csv.py) | sin fecha | Las 43 columnas del CSV de ventas del RCV en orden y el separador «;», tomados de descargas reales (el SII no publica el diseño). **Dato de terceros, no oficial** |
+| 4 | [SII: formato IECV v2.2](https://www.sii.cl/factura_electronica/formato_iecv.pdf) | 17-11-2011 | Códigos de documento: 33 factura, 34 exenta, 56 nota de débito, 61 nota de crédito |
+| 5 | [AEAT: LSI.xlsx, diseños de registro normalizados](https://sede.agenciatributaria.gob.es/static_files/AEAT/LSI.xlsx) | actualizado el 01-01-2026 | Hoja EXPEDIDAS_INGRESOS: encabezado en dos filas (Fecha Expedición, Identificación de la Factura > Serie/Número, Nombre Destinatario, Total Factura, Cobro > Fecha/Importe…) |
+| 6 | [AEAT: formato electrónico común de los libros registro](https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/IVA/Fact_registro/Libros_registro/Formato_Electronico_Comun_Libros_Registro_IVA_IRPF.pdf) | V.18.02.2026 | Importes con coma decimal, fechas dd/mm/aaaa, una línea por tipo de IVA |
+| 7 | [BOE: Ley 3/2004 consolidada](https://www.boe.es/buscar/pdf/2004/BOE-A-2004-21830-consolidado.pdf) | última modificación 01-10-2014 | Sin cambios ni régimen sancionador nuevo; el art. 7.2 sigue en BCE + 8 puntos |
+| 8 | [Noticias Jurídicas: Resolución del Tesoro de 30-06-2026](https://noticias.juridicas.com/base_datos/Fiscal/1004257-resolucion-de-30-de-junio-de-2026-de-la-secretaria-general-del-tesoro-y-financiacion.html) | 01-07-2026 | Confirma 10,40 % para el segundo semestre de 2026. **La tasa del primer semestre de 2027 no está publicada al 18-12-2026** |
+| 9 | [BOE: Real Decreto 238/2026](https://www.boe.es/boe/dias/2026/03/31/pdfs/BOE-A-2026-7295.pdf) | 31-03-2026 | Factura electrónica B2B: el destinatario deberá informar el pago efectivo en 4 días hábiles. Idea para una fase futura (conciliar con el estado de pago) |
+| 10 | [BOE: Real Decreto-ley 43/2026](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-24701) | 25-11-2026 | Verifactu queda atado a la factura electrónica (octubre de 2028 para la mayoría); alimenta PROPUESTAS |
+| 11 | [Meta: cambios de precios de la API de WhatsApp](https://developers.facebook.com/docs/whatsapp/pricing/updates-to-pricing/) | última entrada 02-12-2026 | Desde el 01-10-2026 se cobran los mensajes de servicio sobre 1.000 al mes por número; alimenta PROPUESTAS |
+| 12 | [Hacker News: cuenta de pagos cerrada tras un cobro alto](https://news.ycombinator.com/item?id=50510042) | 15-11-2026 | Ya estaba en PROPUESTAS («Carpeta de Disputa»): no se duplica |
+
+**¿Cambia el plan?** No. Se mantiene la fase 2 tal como se planeó, con dos ajustes: (a) el importador del SII toma la fecha de **recepción** del registro, marca en disputa las facturas con **fecha de reclamo** y descuenta las **notas de crédito** de la factura que citan; (b) para España no se encontró un formato público de Holded, Quipu o Sage, así que se usa el diseño normalizado de la AEAT, que es oficial, y la planilla genérica de la fase 1 sigue cubriendo el resto.
+
+**Sin verificar (no se usa como base):** la codificación del CSV del SII (se asume UTF-8; con Latin-1 los acentos pueden verse mal) y si trae «;» al final de cada línea (el lector lo tolera igual).
+
+**Ideas nuevas para PROPUESTAS.md:** «Lector de Factura-e (España)» y «Calculadora WhatsApp API».

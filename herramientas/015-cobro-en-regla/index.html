@@ -21,7 +21,8 @@
     <li><span class="paso-n">1</span><b>Elige tu país.</b> Chile (Ley 19.983) o España (Ley 3/2004). Las tasas oficiales vienen precargadas donde se pudieron verificar.</li>
     <li><span class="paso-n">2</span><b>Anota o importa tus facturas.</b> Cliente, número, fecha y monto. Sirve la planilla de tu programa de facturación.</li>
     <li><span class="paso-n">3</span><b>Mira el tablero.</b> Qué está por vencer, qué está vencido, cuánto suman el interés y la compensación.</li>
-    <li><span class="paso-n">4</span><b>Cobra paso a paso.</b> Recordatorio, aviso, requerimiento con intereses y, en España, la propuesta de negociación previa.</li>
+    <li><span class="paso-n">4</span><b>Cobra paso a paso.</b> Recordatorio, aviso, requerimiento con intereses y, en España, la propuesta de negociación previa. O todos los de hoy de una vez, en «Cobrar en lote».</li>
+    <li><span class="paso-n">5</span><b>Imprime o guarda en PDF.</b> El estado de cuenta de cada cliente y la liquidación de intereses de cada factura, listos para adjuntar.</li>
   </ol>
 </header>
 
@@ -29,6 +30,7 @@
 
 <main id="principal">
 <section id="v-hoy" class="caja" role="tabpanel" aria-labelledby="t-hoy"></section>
+<section id="v-lote" class="caja" role="tabpanel" aria-labelledby="t-lote" hidden></section>
 <section id="v-facturas" class="caja" role="tabpanel" aria-labelledby="t-facturas" hidden></section>
 <section id="v-nueva" class="caja" role="tabpanel" aria-labelledby="t-nueva" hidden></section>
 <section id="v-clientes" class="caja" role="tabpanel" aria-labelledby="t-clientes" hidden></section>
@@ -36,6 +38,8 @@
 <section id="v-reglas" class="caja" role="tabpanel" aria-labelledby="t-reglas" hidden></section>
 <section id="v-ley" class="caja" role="tabpanel" aria-labelledby="t-ley" hidden></section>
 </main>
+
+<section id="impresion" class="caja" hidden aria-label="Documento para imprimir"></section>
 
 <div id="msg" role="status" aria-live="polite"></div>
 

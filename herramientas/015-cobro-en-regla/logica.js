@@ -282,8 +282,8 @@
     var pago = n.pago ? '\n\nDatos para el pago:\n' + n.pago : '';
     var hola = 'Hola' + (f.contacto ? ' ' + f.contacto : '') + ', ';
     var saldoTxt = m.saldo < f.monto ? ' El saldo pendiente es de ' + D(m.saldo) + '.' : '';
-    if (tipo === 'recordatorio') return hola + 'te escribe ' + quien + emp + '. Te recuerdo que ' + fac + ' vence el ' + fechaLarga(m.vence) + '.' + saldoTxt + ' Si ya está programado el pago, no hace falta que respondas. ¡Gracias!' + pago;
-    if (tipo === 'vencida') return hola + 'te escribe ' + quien + emp + '. ' + cap(fac) + ' venció el ' + fechaLarga(m.vence) + ' y todavía no registramos el pago.' + saldoTxt + ' ¿Me confirmas en qué fecha lo harán? Si ya lo pagaron, envíame el comprobante y lo reviso.' + pago;
+    if (tipo === 'recordatorio') return hola + 'te escribe ' + firmaPunto(quien + emp) + ' Te recuerdo que ' + fac + ' vence el ' + fechaLarga(m.vence) + '.' + saldoTxt + ' Si ya está programado el pago, no hace falta que respondas. ¡Gracias!' + pago;
+    if (tipo === 'vencida') return hola + 'te escribe ' + firmaPunto(quien + emp) + ' ' + cap(fac) + ' venció el ' + fechaLarga(m.vence) + ' y todavía no registramos el pago.' + saldoTxt + ' ¿Me confirmas en qué fecha lo harán? Si ya lo pagaron, envíame el comprobante y lo reviso.' + pago;
     if (tipo === 'intereses') {
       var det = '\n\nDetalle al ' + fechaLarga(hoy) + ':\n· Saldo pendiente: ' + D(m.saldo) + '\n· Días de atraso: ' + m.diasMora +
         '\n· Interés por mora: ' + D(m.interes) + '\n· ' + (cod === 'ES' ? 'Compensación por costes de cobro (art. 8): ' : 'Comisión fija por recuperación, 1 % (art. 2 ter): ') + D(m.compensacion) +
@@ -309,6 +309,7 @@
     if (tipo === 'gracias') return hola + 'recibimos el pago de ' + fac + '. ¡Muchas gracias! Quedamos al día.\n\n' + quien;
     return '';
   }
+  function firmaPunto(x) { return /\.$/.test(x) ? x : x + '.'; }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function enlaceWA(texto, telefono) { var t = String(telefono || '').replace(/\D/g, ''); return 'https://wa.me/' + t + '?text=' + encodeURIComponent(texto); }
 
@@ -458,6 +459,8 @@
       { cliente: 'Hotel Costa Azul', contacto: 'Marcos', numero: '1051', emision: H(-80), recepcion: H(-80), monto: 540 * k, abonos: [{ fecha: H(-41), monto: 540 * k }] },
       { cliente: 'Constructora Sur', numero: '1077', emision: H(-33), recepcion: H(-33), monto: 2300 * k, disputa: true, notas: 'Reclaman una diferencia en las cantidades.' }
     ];
+    // En Chile, una factura recién recibida para mostrar el plazo de 8 días para reclamar
+    if (cod === 'CL') F.push({ cliente: 'Ferretería Central', contacto: 'Jorge', numero: '1090', emision: H(-3), recepcion: H(-2), monto: 480 * k });
     e.facturas = F.map(function (f) { return normalizarFactura(f, cod); });
     return e;
   }
@@ -466,6 +469,281 @@
       'Ferretería Central;5501;02-10-2026;01-11-2026;$1.190.000;0\n' +
       'Panadería San José;5507;15-10-2026;;$357.000;$100.000\n' +
       'Almacén Doña Rosa;5512;20-11-2026;20-12-2026;$238.000;\n';
+  }
+
+  // =====================================================================================
+  // FASE 2
+  // =====================================================================================
+
+  // ---------- Chile: plazo de 8 días para reclamar la factura (Ley 19.983, art. 3) ----------
+  // El comprador puede reclamar el contenido de la factura dentro de los 8 días corridos siguientes a su recepción.
+  // Si no la reclama, se tiene por irrevocablemente aceptada (lo que le da, cumpliendo los requisitos, mérito ejecutivo).
+  function plazoReclamo(f, cod, hoy) {
+    if (cod !== 'CL') return null;
+    var base = f.recepcion || f.emision;
+    if (!base) return null;
+    var limite = sumarDias(base, 8), r = { base: base, desdeEmision: !f.recepcion, limite: limite, reclamada: !!f.reclamada };
+    if (f.reclamada) { r.estado = 'reclamada'; r.txt = 'El cliente reclamó la factura en el SII: no queda aceptada y no tiene mérito ejecutivo. Revisa el reclamo antes de cobrar.'; return r; }
+    var d = dias(hoy, limite);
+    if (d >= 0) { r.estado = 'abierto'; r.diasRestantes = d; r.txt = 'El cliente puede reclamarla hasta el ' + fechaCorta(limite) + (d === 0 ? ' (hoy es el último día)' : ' (quedan ' + d + (d === 1 ? ' día' : ' días') + ')') + '.'; }
+    else { r.estado = 'aceptada'; r.txt = 'Sin reclamo en 8 días: aceptada desde el ' + fechaCorta(sumarDias(limite, 1)) + '. Con la recepción acreditada puede cobrarse por vía ejecutiva.'; }
+    if (r.desdeEmision) r.txt += ' (Calculado desde la emisión porque falta la fecha de recepción.)';
+    return r;
+  }
+  // Facturas de Chile cuyo plazo de reclamo sigue abierto: conviene revisarlas en el SII antes de que venza.
+  function reclamosAbiertos(est, hoy) {
+    if (est.negocio.pais !== 'CL') return [];
+    return est.facturas.map(function (f) { return { f: f, p: plazoReclamo(f, 'CL', hoy) }; })
+      .filter(function (x) { return x.p && x.p.estado === 'abierto' && saldoEn(x.f, hoy) > 0; })
+      .sort(function (a, b) { return a.p.limite < b.p.limite ? -1 : 1; });
+  }
+
+  // ---------- Estado de cuenta por cliente ----------
+  function estadoCuenta(est, cliente, hoy, opciones) {
+    opciones = opciones || {};
+    var cod = est.negocio.pais, clave = plegar(cliente);
+    var propias = est.facturas.filter(function (f) { return plegar(f.cliente) === clave; });
+    var lineas = propias.map(function (f) {
+      var m = calcularMora(f, est, hoy), e = etapa(f, est, hoy);
+      return { id: f.id, numero: f.numero, emision: f.emision, vence: m.vence, monto: f.monto, pagado: redondear(pagadoHasta(f, hoy), cod), saldo: m.saldo,
+        diasMora: e === 'disputa' ? 0 : m.diasMora, interes: e === 'disputa' ? 0 : m.interes, compensacion: e === 'disputa' ? 0 : m.compensacion,
+        total: e === 'disputa' ? m.saldo : m.total, etapa: e, faltaTasa: m.faltan.length > 0 };
+    }).filter(function (l) { return opciones.incluirPagadas || l.etapa !== 'pagada'; })
+      .sort(function (a, b) { return (a.vence || '') < (b.vence || '') ? -1 : 1; });
+    var tot = { monto: 0, pagado: 0, saldo: 0, vencido: 0, interes: 0, compensacion: 0, total: 0 };
+    lineas.forEach(function (l) {
+      tot.monto += l.monto; tot.pagado += l.pagado; tot.saldo += l.saldo; tot.interes += l.interes; tot.compensacion += l.compensacion; tot.total += l.total;
+      if (l.diasMora > 0) tot.vencido += l.saldo;
+    });
+    Object.keys(tot).forEach(function (k) { tot[k] = redondear(tot[k], cod); });
+    var abonos = [];
+    propias.forEach(function (f) { f.abonos.forEach(function (a) { if (a.fecha <= hoy) abonos.push({ fecha: a.fecha, numero: f.numero, monto: a.monto, nota: a.nota }); }); });
+    abonos.sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+    return { cliente: propias.length ? propias[0].cliente : cliente, fecha: hoy, pais: cod, lineas: lineas, totales: tot, abonos: abonos.slice(0, 12), faltaTasa: lineas.some(function (l) { return l.faltaTasa; }) };
+  }
+
+  // ---------- Documentos imprimibles (HTML; la interfaz los muestra y llama a window.print) ----------
+  function cabeceraDoc(est, titulo, hoy) {
+    var n = est.negocio;
+    return '<div class="doc-cab"><div><b>' + htmlSeguro(n.nombre || 'Tu empresa') + '</b>' + (n.firma ? '<br>' + htmlSeguro(n.firma) : '') + '</div>' +
+      '<div class="doc-der"><b>' + htmlSeguro(titulo) + '</b><br>' + fechaLarga(hoy) + '</div></div>';
+  }
+  function pieDoc(est) {
+    var cod = est.negocio.pais, p = pais(cod), n = est.negocio;
+    return (n.pago ? '<p class="doc-pago"><b>Datos para el pago:</b><br>' + htmlSeguro(n.pago).replace(/\n/g, '<br>') + '</p>' : '') +
+      '<p class="doc-nota">Cálculo según la ' + p.ley + ': ' + p.reglaInteres + ' (interés simple, base ' + p.base + ' días) y ' + p.reglaExtra + '. ' +
+      'Las facturas en disputa no suman interés mientras se resuelven. Documento informativo; no reemplaza la factura ni constituye asesoría legal.</p>';
+  }
+  function htmlEstadoCuenta(ec, est) {
+    var cod = ec.pais, D = function (x) { return dinero(x, cod); };
+    var filas = ec.lineas.map(function (l) {
+      return '<tr><td>' + htmlSeguro(l.numero || 's/n') + '</td><td>' + fechaCorta(l.emision) + '</td><td>' + fechaCorta(l.vence) + '</td><td class="num">' + D(l.monto) + '</td><td class="num">' + D(l.pagado) + '</td><td class="num">' + D(l.saldo) + '</td>' +
+        '<td class="num">' + (l.diasMora || '') + '</td><td class="num">' + D(l.interes + l.compensacion) + '</td><td class="num"><b>' + D(l.total) + '</b></td><td>' + ETAPAS[l.etapa].txt + '</td></tr>';
+    }).join('');
+    var t = ec.totales;
+    return '<article class="doc" aria-label="Estado de cuenta">' + cabeceraDoc(est, 'Estado de cuenta', ec.fecha) +
+      '<p>Cliente: <b>' + htmlSeguro(ec.cliente) + '</b></p>' +
+      (ec.lineas.length ? '<div class="tabla"><table><thead><tr><th>Factura</th><th>Emisión</th><th>Vence</th><th class="num">Monto</th><th class="num">Pagado</th><th class="num">Saldo</th><th class="num">Días de atraso</th><th class="num">Interés y ' + (cod === 'ES' ? 'costes' : 'comisión') + '</th><th class="num">Total a la fecha</th><th>Estado</th></tr></thead><tbody>' + filas +
+        '</tbody><tfoot><tr><th colspan="3">Totales</th><td class="num">' + D(t.monto) + '</td><td class="num">' + D(t.pagado) + '</td><td class="num">' + D(t.saldo) + '</td><td></td><td class="num">' + D(t.interes + t.compensacion) + '</td><td class="num"><b>' + D(t.total) + '</b></td><td></td></tr></tfoot></table></div>' : '<p>Sin facturas pendientes: la cuenta está al día.</p>') +
+      '<p class="doc-total">Saldo pendiente: <b>' + D(t.saldo) + '</b>' + (t.interes + t.compensacion > 0 ? ' · Con interés y ' + (cod === 'ES' ? 'costes de cobro' : 'comisión') + ' de la ley: <b>' + D(t.total) + '</b>' : '') + '</p>' +
+      (ec.faltaTasa ? '<p class="doc-nota"><b>Aviso:</b> falta la tasa de interés de algún período; el interés está incompleto.</p>' : '') +
+      (ec.abonos.length ? '<p class="doc-nota">Últimos pagos recibidos: ' + ec.abonos.map(function (a) { return D(a.monto) + ' el ' + fechaCorta(a.fecha) + (a.numero ? ' (factura ' + htmlSeguro(a.numero) + ')' : ''); }).join(' · ') + '.</p>' : '') +
+      pieDoc(est) + '</article>';
+  }
+  // Liquidación de intereses de una factura: tramo por tramo, para adjuntar al requerimiento o a la demanda.
+  function htmlLiquidacion(f, est, hoy) {
+    var cod = est.negocio.pais, p = pais(cod), m = calcularMora(f, est, hoy), D = function (x) { return dinero(x, cod); };
+    var tramos = m.tramos.map(function (t) {
+      return '<tr><td>' + fechaCorta(t.desde) + ' a ' + fechaCorta(t.hasta) + '</td><td class="num">' + t.dias + '</td><td class="num">' + D(t.saldo) + '</td><td class="num">' + (t.tasa == null ? 'falta' : pct(t.tasa)) + '</td><td class="num">' + D(t.interes) + '</td><td>' + htmlSeguro(t.nota || '') + '</td></tr>';
+    }).join('');
+    return '<article class="doc" aria-label="Liquidación de intereses">' + cabeceraDoc(est, 'Liquidación de intereses de mora', hoy) +
+      '<p>Deudor: <b>' + htmlSeguro(f.cliente) + '</b><br>Factura ' + htmlSeguro(f.numero || 's/n') + ' por ' + D(f.monto) + (f.emision ? ', emitida el ' + fechaCorta(f.emision) : '') + (f.recepcion ? ', recibida el ' + fechaCorta(f.recepcion) : '') +
+      '.<br>Vencimiento: ' + fechaLarga(m.vence) + (f.vence ? ' (pactado)' : ' (30 días legales)') + '. Liquidación al ' + fechaLarga(hoy) + (m.pagadaEl && m.pagadaEl <= hoy ? ' (pago total el ' + fechaCorta(m.pagadaEl) + ')' : '') + '.</p>' +
+      (f.abonos.length ? '<p>Pagos parciales: ' + f.abonos.map(function (a) { return D(a.monto) + ' el ' + fechaCorta(a.fecha); }).join(' · ') + '.</p>' : '') +
+      (m.diasMora ? '<div class="tabla"><table><thead><tr><th>Período</th><th class="num">Días</th><th class="num">Saldo</th><th class="num">Tasa anual</th><th class="num">Interés</th><th>Fuente de la tasa</th></tr></thead><tbody>' + tramos + '</tbody>' +
+        '<tfoot><tr><th colspan="4">Saldo pendiente</th><td class="num">' + D(m.saldo) + '</td><td></td></tr>' +
+        '<tr><th colspan="4">Interés de mora (' + m.diasMora + ' días, ' + (m.pactada ? 'tasa pactada' : 'tasa legal') + ', base ' + p.base + ')</th><td class="num">' + D(m.interes) + '</td><td></td></tr>' +
+        '<tr><th colspan="4">' + (cod === 'ES' ? 'Compensación por costes de cobro (Ley 3/2004, art. 8)' : 'Comisión fija por recuperación, 1 % del saldo al vencer (Ley 19.983, art. 2 ter)') + '</th><td class="num">' + D(m.compensacion) + '</td><td></td></tr>' +
+        '<tr><th colspan="4">Total adeudado a la fecha</th><td class="num"><b>' + D(m.total) + '</b></td><td></td></tr></tfoot></table></div>' : '<p>La factura no está en mora a la fecha: no corresponden intereses.</p>') +
+      (m.faltan.length ? '<p class="doc-nota"><b>Aviso:</b> falta la tasa de los períodos ' + htmlSeguro(m.faltan.join(', ')) + '; el interés está incompleto.</p>' : '') +
+      '<p class="doc-nota">Fórmula por tramo: saldo × tasa anual ÷ 100 × días ÷ ' + p.base + '. El interés corre desde el día siguiente al vencimiento y cambia con cada pago parcial y con cada período de tasa.</p>' +
+      pieDoc(est) + '</article>';
+  }
+
+  // ---------- Cobro por lote ----------
+  // Junta las acciones de hoy que llevan mensaje. Si un cliente tiene varias facturas en la misma etapa,
+  // arma un solo mensaje con todas (nadie quiere recibir cinco correos de cobro el mismo día).
+  var EN_LOTE = { recordatorio: 1, vencida: 1, intereses: 1 };
+  function lote(est, hoy) {
+    var r = resumen(est, hoy), grupos = {}, orden = [], fuera = [];
+    r.acciones.forEach(function (a) {
+      if (!EN_LOTE[a.accion.tipo]) { if (TIPOS_MSG[a.accion.tipo]) fuera.push(a); return; }
+      var k = plegar(a.cliente) + '|' + a.accion.tipo;
+      if (!grupos[k]) { grupos[k] = { clave: k, cliente: a.cliente, tipo: a.accion.tipo, ids: [], saldo: 0, urgente: a.accion.urgente }; orden.push(k); }
+      grupos[k].ids.push(a.id); grupos[k].saldo += a.saldo;
+    });
+    var items = orden.map(function (k) {
+      var g = grupos[k], fs = g.ids.map(function (id) { return est.facturas.filter(function (f) { return f.id === id; })[0]; });
+      g.saldo = redondear(g.saldo, est.negocio.pais);
+      g.contacto = fs[0].contacto || '';
+      g.texto = fs.length === 1 ? mensaje(g.tipo, fs[0], est, hoy) : mensajeVarias(g.tipo, fs, est, hoy);
+      return g;
+    });
+    return { items: items, fuera: fuera.map(function (a) { return { id: a.id, cliente: a.cliente, numero: a.numero, tipo: a.accion.tipo, txt: a.accion.txt }; }) };
+  }
+  function mensajeVarias(tipo, fs, est, hoy) {
+    var cod = est.negocio.pais, n = est.negocio, D = function (x) { return dinero(x, cod); };
+    var quien = n.firma || n.nombre || '[tu nombre]', emp = n.nombre ? ' de ' + n.nombre : '', c = fs[0].contacto;
+    var pago = n.pago ? '\n\nDatos para el pago:\n' + n.pago : '';
+    var ms = fs.map(function (f) { return { f: f, m: calcularMora(f, est, hoy) }; });
+    var suma = function (k) { return redondear(ms.reduce(function (s, x) { return s + x.m[k]; }, 0), cod); };
+    var lista = ms.map(function (x) { return '· Factura ' + (x.f.numero || 's/n') + ': saldo ' + D(x.m.saldo) + ', ' + (x.m.vence < hoy ? 'venció' : 'vence') + ' el ' + fechaCorta(x.m.vence) + (tipo === 'intereses' ? ' · ' + x.m.diasMora + ' días · interés ' + D(x.m.interes) + ' · ' + (cod === 'ES' ? 'costes ' : 'comisión ') + D(x.m.compensacion) : ''); }).join('\n');
+    var hola = 'Hola' + (c ? ' ' + c : '') + ', ';
+    if (tipo === 'recordatorio') return hola + 'te escribe ' + firmaPunto(quien + emp) + ' Te recuerdo que estas ' + fs.length + ' facturas vencen pronto:\n' + lista + '\n\nTotal: ' + D(suma('saldo')) + '. Si ya está programado el pago, no hace falta que respondas. ¡Gracias!' + pago;
+    if (tipo === 'vencida') return hola + 'te escribe ' + firmaPunto(quien + emp) + ' Estas ' + fs.length + ' facturas ya vencieron y todavía no registramos su pago:\n' + lista + '\n\nTotal pendiente: ' + D(suma('saldo')) + '. ¿Me confirmas en qué fecha lo harán? Si ya las pagaron, envíame los comprobantes y lo reviso.' + pago;
+    if (tipo === 'intereses') {
+      var base = cod === 'ES' ? 'De acuerdo con la Ley 3/2004 de lucha contra la morosidad, el retraso genera de forma automática el interés de demora y 40 euros por factura por costes de cobro.'
+        : 'De acuerdo con la Ley 19.983, desde el primer día de atraso cada factura devenga el interés corriente y una comisión fija por recuperación del 1 % del saldo insoluto.';
+      return 'Estimado/a' + (c ? ' ' + c : '') + ':\n\nEstas ' + fs.length + ' facturas siguen impagas después de su vencimiento. ' + base + '\n\nDetalle al ' + fechaLarga(hoy) + ':\n' + lista +
+        '\n\nSaldo: ' + D(suma('saldo')) + ' · Interés: ' + D(suma('interes')) + ' · ' + (cod === 'ES' ? 'Costes de cobro: ' : 'Comisión: ') + D(suma('compensacion')) + '\nTotal a la fecha: ' + D(suma('total')) +
+        '\n\nTe pido regularizar el pago a más tardar el ' + fechaLarga(sumarDias(hoy, 7)) + '. Si prefieres conversar un plan de pago, respóndeme y lo vemos. Si ya pagaste, ignora este mensaje y envíame los comprobantes.' + pago + '\n\nSaludos,\n' + quien;
+    }
+    return fs.map(function (f) { return mensaje(tipo, f, est, hoy); }).join('\n\n---\n\n');
+  }
+  // Anota como enviada la gestión en cada factura del grupo (una sola vez por día y tipo).
+  function marcarEnviado(est, ids, tipo, hoy) {
+    var n = 0;
+    est.facturas.forEach(function (f) {
+      if (ids.indexOf(f.id) < 0) return;
+      if (f.gestiones.some(function (g) { return g.fecha === hoy && g.tipo === tipo; })) return;
+      f.gestiones.push({ fecha: hoy, tipo: tipo, nota: 'enviado en lote' }); n++;
+      if (tipo === 'masc' && !f.masc) f.masc = hoy;
+    });
+    return n;
+  }
+  function loteCSV(l) {
+    return aCSV([['Cliente', 'Contacto', 'Tipo de mensaje', 'Facturas', 'Saldo', 'Mensaje']].concat(l.items.map(function (g) {
+      return [g.cliente, g.contacto, TIPOS_MSG[g.tipo], g.ids.length, g.saldo, g.texto];
+    })));
+  }
+
+  // ---------- Importadores: registro de ventas del SII (Chile) y libro de facturas expedidas de la AEAT (España) ----------
+  // RCV del SII: CSV separado por punto y coma, fechas dd/mm/aaaa (recepción, acuse y reclamo con hora). Columnas según
+  // descargas reales recogidas en la librería abierta lib-cl-sii-python (el SII no publica el diseño de este CSV).
+  // Libro de expedidas de la AEAT: diseño normalizado LSI.xlsx, encabezado en dos filas; una línea por tipo de IVA.
+  var TIPOS_DTE = { 33: 'Factura electrónica', 34: 'Factura exenta electrónica', 56: 'Nota de débito electrónica', 61: 'Nota de crédito electrónica' };
+  function cabeceraPlana(c) { return plegar(c).replace(/[º°#]/g, '').replace(/\s+/g, ' ').trim(); }
+  function detectarFormato(filas) {
+    var c0 = (filas[0] || []).map(cabeceraPlana), c1 = (filas[1] || []).map(cabeceraPlana);
+    var tiene = function (c, x) { return c.indexOf(x) >= 0; };
+    if (tiene(c0, 'tipo doc') && tiene(c0, 'folio') && tiene(c0, 'monto total') && (tiene(c0, 'rut cliente') || tiene(c0, 'razon social'))) return 'rcv-sii';
+    var juntas = c0.concat(c1).join('|');
+    if (/fecha expedicion/.test(juntas) && /destinatario/.test(juntas) && /total factura/.test(juntas)) return 'aeat-expedidas';
+    return 'generico';
+  }
+  function indice(cab, nombres) { for (var i = 0; i < nombres.length; i++) { var j = cab.indexOf(nombres[i]); if (j >= 0) return j; } return -1; }
+  function desdeRCV(filas) {
+    var cab = filas[0].map(cabeceraPlana), I = {
+      tipo: indice(cab, ['tipo doc']), cliente: indice(cab, ['razon social']), rut: indice(cab, ['rut cliente']), folio: indice(cab, ['folio']),
+      emision: indice(cab, ['fecha docto']), recepcion: indice(cab, ['fecha recepcion']), reclamo: indice(cab, ['fecha reclamo']),
+      total: indice(cab, ['monto total']), refTipo: indice(cab, ['tipo docto. referencia', 'tipo docto referencia']), refFolio: indice(cab, ['folio docto. referencia', 'folio docto referencia'])
+    };
+    var g = function (f, k) { return I[k] >= 0 ? String(f[I[k]] == null ? '' : f[I[k]]).trim() : ''; };
+    var facturas = [], omitidas = [], notas = [], porFolio = {}, creditos = [], otros = {};
+    filas.slice(1).forEach(function (f, i) {
+      var tipo = parseInt((g(f, 'tipo').match(/\d+/) || ['0'])[0], 10), fila = 'Fila ' + (i + 2);
+      if (tipo === 61) { creditos.push({ fila: fila, folio: g(f, 'folio'), fecha: leerFecha(g(f, 'emision')), monto: Math.abs(leerMonto(g(f, 'total'), 'CL')), refFolio: g(f, 'refFolio'), refTipo: g(f, 'refTipo') }); return; }
+      if (tipo !== 33 && tipo !== 34 && tipo !== 56) { otros[tipo] = (otros[tipo] || 0) + 1; return; }
+      var reclamo = leerFecha(g(f, 'reclamo'));
+      var fac = normalizarFactura({
+        cliente: g(f, 'cliente') || g(f, 'rut'), numero: (tipo === 56 ? 'ND ' : tipo === 34 ? 'FE ' : '') + g(f, 'folio'), emision: g(f, 'emision'), recepcion: g(f, 'recepcion'),
+        monto: g(f, 'total'), reclamada: !!reclamo, disputa: !!reclamo, notas: (g(f, 'rut') ? 'RUT ' + g(f, 'rut') + '. ' : '') + (TIPOS_DTE[tipo] || '') + (reclamo ? '. Reclamada en el SII el ' + fechaCorta(reclamo) + '.' : '')
+      }, 'CL');
+      var e = validarFactura(fac);
+      if (e.length) { omitidas.push(fila + ': ' + e.join(' ')); return; }
+      facturas.push(fac);
+      if (tipo !== 56) porFolio[g(f, 'folio')] = fac;
+    });
+    // Notas de crédito: se descuentan de la factura que citan como referencia
+    creditos.forEach(function (nc) {
+      var fac = nc.refFolio && (nc.refTipo === '' || /33|34/.test(nc.refTipo)) ? porFolio[nc.refFolio] : null;
+      if (!fac) { notas.push(nc.fila + ': la nota de crédito ' + nc.folio + ' cita la factura ' + (nc.refFolio || '(sin referencia)') + ', que no está en el archivo; descuéntala a mano.'); return; }
+      fac.abonos.push({ fecha: nc.fecha || fac.emision, monto: Math.min(nc.monto, Math.max(0, fac.monto - pagadoHasta(fac, '9999-12-31'))), nota: 'nota de crédito ' + nc.folio });
+      fac.abonos.sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
+      notas.push('Nota de crédito ' + nc.folio + ' descontada de la factura ' + nc.refFolio + '.');
+    });
+    Object.keys(otros).forEach(function (t) { notas.push(otros[t] + (otros[t] === 1 ? ' documento' : ' documentos') + ' de tipo ' + t + ' no se importaron (solo facturas 33 y 34, notas de débito 56 y notas de crédito 61).'); });
+    var rec = facturas.filter(function (f) { return f.reclamada; }).length;
+    if (rec) notas.push(rec + (rec === 1 ? ' factura viene reclamada' : ' facturas vienen reclamadas') + ' en el SII: quedan en disputa.');
+    notas.push('El registro del SII no trae los pagos: después de importar, marca como pagadas las facturas que ya cobraste.');
+    return { facturas: facturas, omitidas: omitidas, notas: notas };
+  }
+  function desdeLibroES(filas) {
+    // Encabezado en dos filas (grupo y subcolumna). Si la segunda fila trae datos, se usa solo la primera.
+    var c0 = filas[0].map(cabeceraPlana), c1 = (filas[1] || []).map(cabeceraPlana), dos = c1.some(function (x) { return /^(numero|serie|fecha|importe|identificacion)$/.test(x); });
+    var cab = [], grupo = '';
+    for (var i = 0; i < Math.max(c0.length, dos ? c1.length : 0); i++) { if (c0[i]) grupo = c0[i]; cab.push(dos && c1[i] ? grupo + ' > ' + c1[i] : (c0[i] || grupo)); }
+    var busca = function (re) { for (var j = 0; j < cab.length; j++) if (re.test(cab[j])) return j; return -1; };
+    var I = { fecha: busca(/^fecha expedicion/), operacion: busca(/^fecha operacion/), serie: busca(/identificacion de la factura > serie/), numero: busca(/identificacion de la factura > numero$/),
+      nombre: busca(/^nombre destinatario/), nif: busca(/nif destinatario > identificacion|^nif destinatario$/), total: busca(/^total factura/), cobroFecha: busca(/^cobro > fecha/), cobroImporte: busca(/^cobro > importe/) };
+    if (I.numero < 0) I.numero = busca(/numero/);
+    if (I.nombre < 0 || I.total < 0) throw new Error('No encontré «Nombre Destinatario» o «Total Factura» en el libro de facturas expedidas.');
+    var g = function (f, k) { return I[k] >= 0 ? String(f[I[k]] == null ? '' : f[I[k]]).trim() : ''; };
+    var facturas = [], omitidas = [], notas = [], vistas = {}, repetidas = 0;
+    filas.slice(dos ? 2 : 1).forEach(function (f, i) {
+      var num = (g(f, 'serie') ? g(f, 'serie') + '-' : '') + g(f, 'numero'), fila = 'Fila ' + (i + (dos ? 3 : 2));
+      var clave = plegar(g(f, 'nombre') + '|' + num);
+      if (num && vistas[clave]) { repetidas++; var v = vistas[clave], imp = leerMonto(g(f, 'cobroImporte'), 'ES'), fc = leerFecha(g(f, 'cobroFecha')); if (imp > 0 && fc && !v.abonos.some(function (a) { return a.fecha === fc && a.monto === imp; })) v.abonos.push({ fecha: fc, monto: imp, nota: 'cobro del libro' }); return; }
+      var fac = normalizarFactura({ cliente: g(f, 'nombre'), numero: num, emision: g(f, 'fecha'), recepcion: g(f, 'operacion') > '' && leerFecha(g(f, 'operacion')) > leerFecha(g(f, 'fecha')) ? g(f, 'operacion') : '', monto: g(f, 'total'), notas: g(f, 'nif') ? 'NIF ' + g(f, 'nif') : '' }, 'ES');
+      var imp = leerMonto(g(f, 'cobroImporte'), 'ES'), fc = leerFecha(g(f, 'cobroFecha'));
+      if (imp > 0) fac.abonos.push({ fecha: fc || fac.emision, monto: Math.min(imp, fac.monto), nota: 'cobro del libro' });
+      var e = validarFactura(fac);
+      if (e.length) { omitidas.push(fila + ': ' + e.join(' ')); return; }
+      facturas.push(fac); vistas[clave] = fac;
+    });
+    if (repetidas) notas.push(repetidas + (repetidas === 1 ? ' línea repetida' : ' líneas repetidas') + ' de una misma factura (una por tipo de IVA) se unieron en una sola.');
+    notas.push('Libro de facturas expedidas (formato de la AEAT). Guárdalo como CSV desde Excel antes de subirlo.');
+    return { facturas: facturas, omitidas: omitidas, notas: notas };
+  }
+  function importarTabla(filas, cod) {
+    if (!filas || filas.length < 2) throw new Error('El archivo no tiene filas de facturas (se necesita una fila de encabezados y al menos una factura).');
+    var formato = detectarFormato(filas), r;
+    if (formato === 'rcv-sii') r = desdeRCV(filas);
+    else if (formato === 'aeat-expedidas') r = desdeLibroES(filas);
+    else { r = facturasDesdeTabla(filas, cod); r.notas = []; }
+    r.formato = formato;
+    r.nombreFormato = { 'rcv-sii': 'Registro de Compras y Ventas del SII (ventas)', 'aeat-expedidas': 'Libro registro de facturas expedidas (AEAT)', generico: 'Planilla de facturas' }[formato];
+    if (formato === 'rcv-sii' && cod !== 'CL') r.notas.unshift('Este archivo es del SII de Chile, pero tu país está en España: cámbialo en «Tu negocio y tasas» para que se apliquen las reglas chilenas.');
+    if (formato === 'aeat-expedidas' && cod !== 'ES') r.notas.unshift('Este archivo es de la AEAT de España, pero tu país está en Chile: cámbialo en «Tu negocio y tasas» para que se apliquen las reglas españolas.');
+    return r;
+  }
+  var CAB_RCV = 'Nro;Tipo Doc;Tipo Venta;Rut cliente;Razon Social;Folio;Fecha Docto;Fecha Recepcion;Fecha Acuse Recibo;Fecha Reclamo;Monto Exento;Monto Neto;Monto IVA;Monto total;IVA Retenido Total;IVA Retenido Parcial;IVA no retenido;IVA propio;IVA Terceros;RUT Emisor Liquid. Factura;Neto Comision Liquid. Factura;Exento Comision Liquid. Factura;IVA Comision Liquid. Factura;IVA fuera de plazo;Tipo Docto. Referencia;Folio Docto. Referencia;Num. Ident. Receptor Extranjero;Nacionalidad Receptor Extranjero;Credito empresa constructora;Impto. Zona Franca (Ley 18211);Garantia Dep. Envases;Indicador Venta sin Costo;Indicador Servicio Periodico;Monto No facturable;Total Monto Periodo;Venta Pasajes Transporte Nacional;Venta Pasajes Transporte Internacional;Numero Interno;Codigo Sucursal;NCE o NDE sobre Fact. de Compra;Codigo Otro Imp.;Valor Otro Imp.;Tasa Otro Imp.';
+  function filaRCV(o) {
+    var c = new Array(43).join(';').split(';');
+    c[0] = o.nro; c[1] = o.tipo; c[2] = 'Del Giro'; c[3] = o.rut; c[4] = o.nombre; c[5] = o.folio; c[6] = o.fecha; c[7] = o.recep || ''; c[8] = ''; c[9] = o.reclamo || '';
+    c[10] = '0'; c[11] = String(Math.round(o.total / 1.19)); c[12] = String(o.total - Math.round(o.total / 1.19)); c[13] = String(o.total); c[24] = o.refTipo || ''; c[25] = o.refFolio || '';
+    return c.join(';');
+  }
+  // Ejemplo con datos ficticios, con las fechas relativas a hoy para que siempre muestre todos los casos
+  function ejemploRCV(hoy) {
+    var F = function (n) { var d = sumarDias(hoy || hoyISO(), n).split('-'); return d[2] + '/' + d[1] + '/' + d[0]; };
+    return CAB_RCV + '\n' + [
+      filaRCV({ nro: 1, tipo: 33, rut: '76111111-1', nombre: 'Ferreteria Central Ltda', folio: 2201, fecha: F(-70), recep: F(-69) + ' 10:12:44', total: 1190000 }),
+      filaRCV({ nro: 2, tipo: 33, rut: '76222222-2', nombre: 'Panaderia San Jose SpA', folio: 2205, fecha: F(-40), recep: F(-40) + ' 18:03:10', total: 357000 }),
+      filaRCV({ nro: 3, tipo: 61, rut: '76222222-2', nombre: 'Panaderia San Jose SpA', folio: 310, fecha: F(-35), total: 59500, refTipo: 33, refFolio: 2205 }),
+      filaRCV({ nro: 4, tipo: 33, rut: '76333333-3', nombre: 'Almacen Dona Rosa', folio: 2211, fecha: F(-12), recep: F(-11) + ' 09:30:00', reclamo: F(-6) + ' 11:00:00', total: 238000 }),
+      filaRCV({ nro: 5, tipo: 33, rut: '76444444-4', nombre: 'Clinica Los Pinos SpA', folio: 2214, fecha: F(-4), recep: F(-3) + ' 12:00:00', total: 892500 }),
+      filaRCV({ nro: 6, tipo: 39, rut: '66666666-6', nombre: 'Boletas del dia', folio: 99, fecha: F(-2), total: 15000 })
+    ].join('\n') + '\n';
+  }
+  function ejemploLibroES(hoy) {
+    var F = function (n) { var d = sumarDias(hoy || hoyISO(), n).split('-'); return d[2] + '/' + d[1] + '/' + d[0]; };
+    return 'Fecha Expedición;Fecha Operación;Identificación de la Factura;;;NIF Destinatario;;;Nombre Destinatario;Total Factura;Base Imponible;Tipo de IVA;Cuota IVA Repercutida;Cobro;;;\n' +
+      ';;Serie;Número;Número-Final;Tipo;Código País;Identificación;;;;;;Fecha;Importe;Medio Utilizado;Identificación Medio Utilizado\n' +
+      F(-75) + ';' + F(-76) + ';A;2026-118;;;;B00000001;Reformas Levante SL;2420,00;2000,00;21;420,00;;;;\n' +
+      F(-50) + ';' + F(-50) + ';A;2026-131;;;;B00000002;Hostal Mirador SL;1331,00;1000,00;21;210,00;' + F(-20) + ';500,00;Transferencia;\n' +
+      F(-50) + ';' + F(-50) + ';A;2026-131;;;;B00000002;Hostal Mirador SL;1331,00;100,00;10;10,00;;;;\n' +
+      F(-20) + ';' + F(-20) + ';A;2026-140;;;;B00000003;Academia Norte SL;605,00;500,00;21;105,00;;;;\n';
   }
 
   var API = {
@@ -478,7 +756,10 @@
     calcularMora: calcularMora, etapa: etapa, ultimaGestion: ultimaGestion, proximaAccion: proximaAccion, planCuotas: planCuotas,
     mensaje: mensaje, enlaceWA: enlaceWA, resumen: resumen,
     leerCSV: leerCSV, aCSV: aCSV, facturasDesdeTabla: facturasDesdeTabla, exportarCSV: exportarCSV, calendario: calendario,
-    respaldo: respaldo, leerRespaldo: leerRespaldo, ejemplo: ejemplo, ejemploCSV: ejemploCSV
+    respaldo: respaldo, leerRespaldo: leerRespaldo, ejemplo: ejemplo, ejemploCSV: ejemploCSV,
+    plazoReclamo: plazoReclamo, reclamosAbiertos: reclamosAbiertos, estadoCuenta: estadoCuenta, htmlEstadoCuenta: htmlEstadoCuenta, htmlLiquidacion: htmlLiquidacion,
+    lote: lote, mensajeVarias: mensajeVarias, marcarEnviado: marcarEnviado, loteCSV: loteCSV,
+    detectarFormato: detectarFormato, importarTabla: importarTabla, ejemploRCV: ejemploRCV, ejemploLibroES: ejemploLibroES
   };
   if (typeof module === 'object' && module.exports) module.exports = API;
   raiz.CobroEnRegla = API;

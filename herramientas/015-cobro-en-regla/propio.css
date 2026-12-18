@@ -21,3 +21,24 @@ dialog{max-width:min(760px,96vw)}
 .fuente{font-size:.82rem;color:var(--suave)}
 .accion>div{flex:1 1 20em}
 @media(max-width:560px){.ant{grid-template-columns:repeat(2,1fr)}}
+/* Fase 2: documentos imprimibles y cobro en lote */
+.doc{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:18px;margin-top:10px;color:#111}
+.doc-cab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--acento);padding-bottom:8px;margin-bottom:12px}
+.doc-der{text-align:right}
+.doc-total{font-size:1.05rem;margin-top:12px}
+.doc-nota{font-size:.8rem;color:var(--suave)}
+.doc-pago{font-size:.88rem;border:1px dashed var(--borde);border-radius:8px;padding:8px}
+.doc table{font-size:.82rem}
+.lote-item h3{margin:0 0 6px}
+.lote-item textarea{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:.9rem}
+@media print{
+  body.imprimiendo-doc .cont>*:not(#impresion){display:none!important}
+  body.imprimiendo-doc #impresion{display:block!important;border:0;padding:0;margin:0;position:static}
+  body.imprimiendo-doc #impresion,body.imprimiendo-doc #impresion *{visibility:visible!important}
+  body.imprimiendo-doc #impresion .noimp{display:none!important}
+  body.imprimiendo-doc .doc{border:0;padding:0}
+  body.imprimiendo-doc .doc .tabla{overflow:visible}
+  body.imprimiendo-doc .doc table{font-size:.72rem}
+  body.imprimiendo-doc .doc th,body.imprimiendo-doc .doc td{white-space:normal}
+  body.imprimiendo-doc .doc-nota{color:#333}
+}

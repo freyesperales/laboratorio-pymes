@@ -3,7 +3,7 @@
   'use strict';
   var C = window.CobroEnRegla, h = C.htmlSeguro;
   var CLAVE = 'lab015';
-  var VISTAS = [['hoy', 'Hoy'], ['facturas', 'Facturas'], ['nueva', 'Nueva factura'], ['clientes', 'Clientes'], ['importar', 'Importar'], ['reglas', 'Tu negocio y tasas'], ['ley', 'Qué dice la ley']];
+  var VISTAS = [['hoy', 'Hoy'], ['lote', 'Cobrar en lote'], ['facturas', 'Facturas'], ['nueva', 'Nueva factura'], ['clientes', 'Clientes'], ['importar', 'Importar'], ['reglas', 'Tu negocio y tasas'], ['ley', 'Qué dice la ley']];
   var ESCALERA = ['recordatorio', 'vencida', 'intereses', 'masc'];
   var vista = 'hoy', est = C.estadoVacio(), editando = null, filtro = 'abiertas', busca = '', abierta = null;
 
@@ -53,7 +53,7 @@
   });
 
   function pintar() {
-    ({ hoy: vHoy, facturas: vFacturas, nueva: vNueva, clientes: vClientes, importar: vImportar, reglas: vReglas, ley: vLey })[vista]();
+    ({ hoy: vHoy, lote: vLote, facturas: vFacturas, nueva: vNueva, clientes: vClientes, importar: vImportar, reglas: vReglas, ley: vLey })[vista]();
   }
 
   // ---------- Hoy ----------
@@ -78,13 +78,59 @@
         return '<div><span>' + t[0] + ' días</span><b>' + D(a.monto) + '</b><span>' + a.n + (a.n === 1 ? ' factura' : ' facturas') + '</span><div class="barra" aria-hidden="true"><i style="width:' + Math.round(a.monto / maxAnt * 100) + '%"></i></div></div>';
       }).join('') + '</div>' +
       '<h3>Qué hacer hoy</h3>';
+    var ra = C.reclamosAbiertos(est, H);
     if (!r.acciones.length) html += '<p class="ok">Nada urgente: no hay cobros que hacer hoy.</p>';
     html += r.acciones.map(function (a) {
       return '<div class="item ' + (a.accion.urgente ? 'pend' : 'media') + '"><div class="accion"><div><b>' + h(a.cliente) + '</b> · factura ' + h(a.numero || 's/n') + ' · <span class="monto">' + D(a.saldo) + '</span>' + (a.diasMora ? ' · ' + a.diasMora + ' días de atraso' : '') +
         '<p>' + h(a.accion.txt) + '</p></div><button class="b chico prim" type="button" data-abrir="' + a.id + '" data-tipo="' + a.accion.tipo + '">' + (C.TIPOS_MSG[a.accion.tipo] ? 'Preparar mensaje' : 'Ver factura') + '</button></div></div>';
     }).join('');
+    if (r.acciones.length > 1) html += '<div class="acc"><button class="b" type="button" data-ir="lote">Preparar todos los mensajes de hoy</button></div>';
+    if (ra.length) html += '<h3>Plazo de reclamo abierto (Chile, 8 días)</h3><p class="sub">Mientras corre el plazo, el cliente puede reclamar la factura en el SII. Revisa en el Registro de Compras y Ventas que no tenga reclamo; si lo tiene, márcala como reclamada.</p>' +
+      ra.map(function (x) { return '<div class="item media"><div class="accion"><div><b>' + h(x.f.cliente) + '</b> · factura ' + h(x.f.numero || 's/n') + '<p>' + h(x.p.txt) + '</p></div><button class="b chico" type="button" data-abrir="' + x.f.id + '">Ver factura</button></div></div>'; }).join('');
     el.innerHTML = html;
   }
+
+  // ---------- Cobrar en lote ----------
+  function vLote() {
+    var H = hoy(), l = C.lote(est, H), el = $('#v-lote');
+    if (!l.items.length && !l.fuera.length) { el.innerHTML = '<h2>Cobrar en lote</h2><p class="ok">No hay mensajes de cobro pendientes para hoy.</p>'; return; }
+    el.innerHTML = '<h2>Cobrar en lote</h2><p class="sub">Todos los mensajes de hoy, uno por cliente y etapa: si un cliente tiene varias facturas en la misma etapa, van juntas en un solo mensaje. Revisa, copia o abre en WhatsApp, y anota como enviado. Nada se envía solo.</p>' +
+      '<div class="acc"><button class="b" type="button" id="l-csv">Descargar todos (CSV)</button><button class="b" type="button" id="l-todos">Anotar todos como enviados</button></div>' +
+      l.items.map(function (g, i) {
+        var tel = /^\+?[\d\s]{8,}$/.test(g.contacto) ? g.contacto : '';
+        return '<div class="item ' + (g.urgente ? 'pend' : 'media') + ' lote-item"><h3>' + h(g.cliente) + ' <small class="sub">· ' + h(C.TIPOS_MSG[g.tipo]) + ' · ' + g.ids.length + (g.ids.length === 1 ? ' factura' : ' facturas') + ' · ' + D(g.saldo) + '</small></h3>' +
+          '<label for="l-txt-' + i + '">Mensaje</label><textarea id="l-txt-' + i + '" rows="8">' + h(g.texto) + '</textarea>' +
+          '<div class="acc"><button class="b prim chico" type="button" data-l-copiar="' + i + '">Copiar y anotar</button><a class="b chico" target="_blank" rel="noopener" data-l-wa="' + i + '" href="' + h(C.enlaceWA(g.texto, tel)) + '">Abrir en WhatsApp</a><button class="b chico" type="button" data-l-marcar="' + i + '">Solo anotar como enviado</button></div></div>';
+      }).join('') +
+      (l.fuera.length ? '<h3>Pasos que van uno por uno</h3><p class="sub">La propuesta de negociación (España) y el plan de pago se preparan por factura, desde su ficha.</p>' +
+        l.fuera.map(function (a) { return '<div class="item media"><div class="accion"><div><b>' + h(a.cliente) + '</b> · factura ' + h(a.numero || 's/n') + '<p>' + h(a.txt) + '</p></div><button class="b chico" type="button" data-abrir="' + a.id + '" data-tipo="' + a.tipo + '">Preparar</button></div></div>'; }).join('') : '');
+    function marcar(i, nota) { var g = l.items[i], n = C.marcarEnviado(est, g.ids, g.tipo, H); guardar(); aviso((nota || 'Anotado') + ': ' + g.cliente + ' (' + n + (n === 1 ? ' factura' : ' facturas') + ').'); vLote(); }
+    el.querySelectorAll('textarea').forEach(function (t, i) { t.addEventListener('input', function () { var g = l.items[i], tel = /^\+?[\d\s]{8,}$/.test(g.contacto) ? g.contacto : ''; el.querySelector('[data-l-wa="' + i + '"]').href = C.enlaceWA(t.value, tel); l.items[i].texto = t.value; }); });
+    el.querySelectorAll('[data-l-copiar]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = +b.dataset.lCopiar, t = $('#l-txt-' + i).value;
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { marcar(i, 'Copiado y anotado'); }, function () { $('#l-txt-' + i).select(); aviso('Selecciona el texto y cópialo con Ctrl+C.', true); });
+        else { $('#l-txt-' + i).select(); marcar(i, 'Anotado'); }
+      });
+    });
+    el.querySelectorAll('[data-l-marcar]').forEach(function (b) { b.addEventListener('click', function () { marcar(+b.dataset.lMarcar); }); });
+    $('#l-csv').addEventListener('click', function () { descargar('mensajes-cobro-' + H + '.csv', C.loteCSV(l), 'text/csv;charset=utf-8'); });
+    $('#l-todos').addEventListener('click', function () {
+      if (!confirm('¿Anotar los ' + l.items.length + ' mensajes como enviados hoy? Hazlo solo si ya los enviaste.')) return;
+      var n = 0; l.items.forEach(function (g) { n += C.marcarEnviado(est, g.ids, g.tipo, H); }); guardar(); aviso(n + ' gestiones anotadas.'); vLote();
+    });
+  }
+
+  // ---------- Documentos para imprimir ----------
+  function imprimir(html, titulo) {
+    var s = $('#impresion');
+    s.innerHTML = '<div class="acc noimp"><button class="b prim" type="button" id="imp-print">Imprimir o guardar en PDF</button><button class="b" type="button" id="imp-cerrar">Cerrar documento</button></div>' + html;
+    s.hidden = false; s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#imp-print').addEventListener('click', function () { document.title = titulo; document.body.classList.add('imprimiendo-doc'); window.print(); });
+    $('#imp-cerrar').addEventListener('click', function () { s.hidden = true; s.innerHTML = ''; });
+  }
+  var tituloOriginal = document.title;
+  window.addEventListener('afterprint', function () { document.body.classList.remove('imprimiendo-doc'); document.title = tituloOriginal; });
 
   // ---------- Facturas ----------
   function vFacturas() {
@@ -122,6 +168,7 @@
       campo('tasaPactada', 'Interés pactado en el contrato, % anual (opcional)', f.tasaPactada != null ? String(f.tasaPactada).replace('.', ',') : '') +
       (cod() === 'ES' ? campo('masc', 'Fecha en que el cliente recibió tu propuesta de negociación (opcional)', f.masc, 'date') : '') +
       '<div class="ancho"><label for="fi-notas">Notas</label><textarea id="fi-notas" rows="3">' + h(f.notas || '') + '</textarea></div>' +
+      (cod() === 'CL' ? '<label class="check ancho"><input type="checkbox" id="fi-reclamada"' + (f.reclamada ? ' checked' : '') + '> El cliente la reclamó en el SII dentro de los 8 días (queda en disputa)</label>' : '') +
       '<label class="check ancho"><input type="checkbox" id="fi-disputa"' + (f.disputa ? ' checked' : '') + '> El cliente reclamó la factura o está en disputa (no se cobra interés mientras se resuelve)</label>' +
       '<div class="acc ancho"><button class="b prim" type="submit">' + (editando ? 'Guardar cambios' : 'Agregar factura') + '</button>' + (editando ? '<button class="b" type="button" id="cancelar-ed">Cancelar</button>' : '') + '</div></form><div id="f-err"></div>';
     $('#f-fac').addEventListener('submit', function (e) {
@@ -129,6 +176,7 @@
       var g = function (k) { var x = $('#fi-' + k); return x ? x.value : ''; };
       var base = editando ? Object.assign({}, editando) : {};
       Object.assign(base, { cliente: g('cliente'), contacto: g('contacto'), numero: g('numero'), emision: g('emision'), recepcion: g('recepcion'), vence: g('vence'), monto: g('monto'), tasaPactada: g('tasaPactada'), masc: g('masc'), notas: g('notas'), disputa: $('#fi-disputa').checked });
+      var rc = $('#fi-reclamada'); if (rc) { base.reclamada = rc.checked; if (rc.checked) base.disputa = true; }
       var fac = C.normalizarFactura(base, cod()), err = C.validarFactura(fac);
       if (g('tasaPactada') && fac.tasaPactada == null) err.push('El interés pactado tiene que ser un número (por ejemplo 12 o 12,5).');
       if (err.length) { $('#f-err').innerHTML = '<p class="err">' + err.map(h).join('\n') + '</p>'; return; }
@@ -159,6 +207,7 @@
         return '<li class="' + (hechos.indexOf(s) >= 0 ? 'hecho' : a && a.tipo === s ? 'sigue' : '') + '">' + C.TIPOS_MSG[s].replace(' (España)', '') + '</li>';
       }).join('') + '</ol>' +
       (a ? '<p class="nota"><b>Siguiente paso:</b> ' + h(a.txt) + '</p>' : '') +
+      (function () { var pr = C.plazoReclamo(f, cod(), H); return pr ? '<p class="' + (pr.estado === 'reclamada' ? 'err' : 'sub') + '"><b>Plazo de reclamo (8 días):</b> ' + h(pr.txt) + '</p>' : ''; })() +
       (m.diasMora ? '<h3>Cuánto te debe hoy</h3><p class="total-ley">' + D(m.total) + '</p>' +
         '<div class="tabla"><table><thead><tr><th>Tramo</th><th class="num">Días</th><th class="num">Saldo</th><th class="num">Tasa anual</th><th class="num">Interés</th></tr></thead><tbody>' +
         m.tramos.map(function (t) { return '<tr><td>' + C.fechaCorta(t.desde) + ' a ' + C.fechaCorta(t.hasta) + '</td><td class="num">' + t.dias + '</td><td class="num">' + D(t.saldo) + '</td><td class="num">' + (t.tasa == null ? '<b class="t-error">falta</b>' : C.pct(t.tasa)) + '</td><td class="num">' + D(t.interes) + '</td></tr>'; }).join('') +
@@ -171,6 +220,7 @@
       (f.abonos.length ? '<p class="sub">Pagos: ' + f.abonos.map(function (x) { return D(x.monto) + ' el ' + C.fechaCorta(x.fecha); }).join(' · ') + '</p>' : '') +
       '<h3>Historial de gestiones</h3>' + (f.gestiones.length ? '<ul>' + f.gestiones.slice().sort(function (x, y) { return x.fecha < y.fecha ? 1 : -1; }).map(function (g) { return '<li>' + C.fechaCorta(g.fecha) + ' · ' + h(C.TIPOS_MSG[g.tipo] || g.tipo) + (g.nota ? ': ' + h(g.nota) : '') + '</li>'; }).join('') + '</ul>' : '<p class="sub">Sin gestiones todavía.</p>') +
       '<div class="acc"><input class="corto" id="d-nota" placeholder="Anota una llamada o un compromiso de pago" aria-label="Nota de gestión"><button class="b" type="button" id="d-anotar">Anotar</button></div>' +
+      '<div class="acc"><button class="b" type="button" id="d-liq">Imprimir liquidación de intereses</button><button class="b" type="button" id="d-ec">Estado de cuenta del cliente</button></div>' +
       '<div class="acc"><button class="b" type="button" id="d-editar">Editar factura</button><button class="b" type="button" id="d-borrar">Eliminar factura</button></div>';
     var sel = $('#d-tipo'), txt = $('#d-txt');
     function escribir() { txt.value = C.mensaje(sel.value, f, est, H, { cuotas: 3 }); actWA(); }
@@ -192,6 +242,8 @@
       f.abonos.push({ fecha: H, monto: s, nota: 'pago total' }); guardar(); aviso('Factura marcada como pagada.'); pintar(); abrir(id, 'gracias');
     });
     $('#d-anotar').addEventListener('click', function () { var n = $('#d-nota').value.trim(); if (!n) return; f.gestiones.push({ fecha: H, tipo: 'nota', nota: n }); guardar(); pintar(); abrir(id); });
+    $('#d-liq').addEventListener('click', function () { $('#dlg').close(); imprimir(C.htmlLiquidacion(f, est, H), 'Liquidación ' + f.cliente + ' ' + (f.numero || '') + ' ' + H); });
+    $('#d-ec').addEventListener('click', function () { $('#dlg').close(); imprimir(C.htmlEstadoCuenta(C.estadoCuenta(est, f.cliente, H), est), 'Estado de cuenta ' + f.cliente + ' ' + H); });
     $('#d-editar').addEventListener('click', function () { editando = f; $('#dlg').close(); ir('nueva'); });
     $('#d-borrar').addEventListener('click', function () {
       if (!confirm('¿Eliminar la factura ' + (f.numero || '') + ' de ' + f.cliente + '? No se puede deshacer (salvo con un respaldo).')) return;
@@ -205,32 +257,39 @@
   function vClientes() {
     var r = C.resumen(est, hoy()), el = $('#v-clientes');
     el.innerHTML = '<h2>Clientes</h2><p class="sub">Quién te debe más, quién se atrasa más y cuántos días tarda en pagarte cada uno (según las facturas que ya pagó).</p>' +
-      (r.listaClientes.length ? '<div class="tabla"><table><thead><tr><th>Cliente</th><th class="num">Facturas</th><th class="num">Por cobrar</th><th class="num">Vencido</th><th class="num">Interés a la fecha</th><th class="num">Mayor atraso</th><th class="num">Días promedio de pago</th></tr></thead><tbody>' +
+      (r.listaClientes.length ? '<div class="tabla"><table><thead><tr><th>Cliente</th><th class="num">Facturas</th><th class="num">Por cobrar</th><th class="num">Vencido</th><th class="num">Interés a la fecha</th><th class="num">Mayor atraso</th><th class="num">Días promedio de pago</th><th></th></tr></thead><tbody>' +
         r.listaClientes.map(function (c) {
-          return '<tr><td>' + h(c.cliente) + '</td><td class="num">' + c.facturas + '</td><td class="num">' + D(c.saldo) + '</td><td class="num">' + D(c.vencido) + '</td><td class="num">' + D(c.interes) + '</td><td class="num">' + (c.maxMora ? c.maxMora + ' días' : '') + '</td><td class="num">' + (c.promedioPago == null ? 'sin datos' : c.promedioPago + ' días') + '</td></tr>';
+          return '<tr><td>' + h(c.cliente) + '</td><td class="num">' + c.facturas + '</td><td class="num">' + D(c.saldo) + '</td><td class="num">' + D(c.vencido) + '</td><td class="num">' + D(c.interes) + '</td><td class="num">' + (c.maxMora ? c.maxMora + ' días' : '') + '</td><td class="num">' + (c.promedioPago == null ? 'sin datos' : c.promedioPago + ' días') + '</td><td><button class="b chico" type="button" data-ec="' + h(c.cliente) + '">Estado de cuenta</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="vacio">Sin clientes todavía.</p>');
   }
 
   // ---------- Importar ----------
   function vImportar() {
     var el = $('#v-importar');
-    el.innerHTML = '<h2>Importar facturas</h2><p>Sube un CSV (o pégalo) con una fila por factura. Reconoce columnas como <b>Cliente / Razón social</b>, <b>Número / Folio</b>, <b>Fecha / Fecha emisión</b>, <b>Vencimiento</b>, <b>Total / Importe</b> y <b>Pagado / Cobrado</b>. Desde Excel: «Guardar como» → CSV.</p>' +
-      '<div class="acc"><label class="b prim archivo">Elegir archivo CSV<input type="file" id="imp-csv" accept=".csv,.txt,text/csv"></label><button class="b" type="button" id="imp-ej">Cargar un CSV de ejemplo</button></div>' +
+    el.innerHTML = '<h2>Importar facturas</h2><p>Sube un CSV (o pégalo) con una fila por factura. Reconoce tres formatos solo:</p>' +
+      '<ul><li><b>Registro de Compras y Ventas del SII (Chile)</b>: en el sitio del SII, Registro de Compras y Ventas → Ventas → «Descargar detalles». Toma la fecha de recepción, marca en disputa las facturas reclamadas y descuenta las notas de crédito de la factura que citan.</li>' +
+      '<li><b>Libro registro de facturas expedidas (España)</b>, con el diseño normalizado de la AEAT que exportan muchos programas de facturación. Une las líneas de una misma factura y toma los cobros anotados.</li>' +
+      '<li><b>Cualquier planilla</b> con columnas como <b>Cliente / Razón social</b>, <b>Número / Folio</b>, <b>Fecha</b>, <b>Vencimiento</b>, <b>Total / Importe</b> y <b>Pagado</b>. Desde Excel: «Guardar como» → CSV.</li></ul>' +
+      '<div class="acc"><label class="b prim archivo">Elegir archivo CSV<input type="file" id="imp-csv" accept=".csv,.txt,text/csv"></label><button class="b" type="button" id="imp-ej">Ejemplo: planilla</button><button class="b" type="button" id="imp-ej-sii">Ejemplo: registro del SII</button><button class="b" type="button" id="imp-ej-aeat">Ejemplo: libro de la AEAT</button></div>' +
       '<label for="imp-txt" style="margin-top:12px">O pega aquí el contenido</label><textarea id="imp-txt" rows="7"></textarea>' +
       '<div class="acc"><button class="b" type="button" id="imp-leer">Revisar antes de importar</button></div><div id="imp-res"></div>';
     $('#imp-csv').addEventListener('change', function (e) { var f = e.target.files[0]; if (f) leerArchivo(f, function (t) { $('#imp-txt').value = t; revisar(); }); });
     $('#imp-ej').addEventListener('click', function () { $('#imp-txt').value = C.ejemploCSV(); revisar(); });
+    $('#imp-ej-sii').addEventListener('click', function () { $('#imp-txt').value = C.ejemploRCV(hoy()); revisar(); });
+    $('#imp-ej-aeat').addEventListener('click', function () { $('#imp-txt').value = C.ejemploLibroES(hoy()); revisar(); });
     $('#imp-leer').addEventListener('click', revisar);
   }
   function revisar() {
     var res = $('#imp-res'), r;
-    try { r = C.facturasDesdeTabla(C.leerCSV($('#imp-txt').value), cod()); }
+    try { r = C.importarTabla(C.leerCSV($('#imp-txt').value), cod()); }
     catch (e) { res.innerHTML = '<p class="err">' + h(e.message) + '</p>'; return; }
     var H = hoy();
-    res.innerHTML = '<p class="ok">' + r.facturas.length + (r.facturas.length === 1 ? ' factura lista' : ' facturas listas') + ' para importar' + (r.omitidas.length ? ' · ' + r.omitidas.length + ' filas omitidas' : '') + '.</p>' +
+    res.innerHTML = '<p class="sub">Formato reconocido: <b>' + h(r.nombreFormato) + '</b></p>' +
+      (r.notas.length ? '<ul class="notas-imp">' + r.notas.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<p class="ok">' + r.facturas.length + (r.facturas.length === 1 ? ' factura lista' : ' facturas listas') + ' para importar' + (r.omitidas.length ? ' · ' + r.omitidas.length + ' filas omitidas' : '') + '.</p>' +
       (r.omitidas.length ? '<p class="err">' + r.omitidas.map(h).join('\n') + '</p>' : '') +
-      '<div class="tabla"><table><thead><tr><th>Cliente</th><th>N.º</th><th>Vence</th><th class="num">Monto</th><th class="num">Saldo</th></tr></thead><tbody>' +
-      r.facturas.map(function (f) { return '<tr><td>' + h(f.cliente) + '</td><td>' + h(f.numero) + '</td><td>' + C.fechaCorta(C.vencimiento(f, cod())) + '</td><td class="num">' + D(f.monto) + '</td><td class="num">' + D(C.saldoEn(f, H)) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="tabla"><table><thead><tr><th>Cliente</th><th>N.º</th><th>Vence</th><th class="num">Monto</th><th class="num">Saldo</th><th></th></tr></thead><tbody>' +
+      r.facturas.map(function (f) { return '<tr><td>' + h(f.cliente) + '</td><td>' + h(f.numero) + '</td><td>' + C.fechaCorta(C.vencimiento(f, cod())) + '</td><td class="num">' + D(f.monto) + '</td><td class="num">' + D(C.saldoEn(f, H)) + '</td><td>' + (f.reclamada ? '<span class="tag t-info">Reclamada</span>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
       '<div class="acc"><button class="b prim" type="button" id="imp-ok">Importar ' + r.facturas.length + '</button></div>';
     $('#imp-ok').addEventListener('click', function () {
       var ya = {}, nuevas = 0; est.facturas.forEach(function (f) { ya[C.plegar(f.cliente + '|' + f.numero)] = 1; });
@@ -292,7 +351,8 @@
 
   // ---------- Eventos globales ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-abrir],[data-ir],[data-ej],[data-filtro],[data-quitar-tasa]'); if (!t) return;
+    var t = e.target.closest('[data-abrir],[data-ir],[data-ej],[data-filtro],[data-quitar-tasa],[data-ec]'); if (!t) return;
+    if (t.hasAttribute('data-ec')) { imprimir(C.htmlEstadoCuenta(C.estadoCuenta(est, t.dataset.ec, hoy()), est), 'Estado de cuenta ' + t.dataset.ec + ' ' + hoy()); return; }
     if (t.dataset.abrir) abrir(t.dataset.abrir, t.dataset.tipo);
     else if (t.dataset.ir) ir(t.dataset.ir);
     else if (t.hasAttribute('data-ej')) $('#ejemplo').click();

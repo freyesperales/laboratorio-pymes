@@ -12,7 +12,7 @@ Las construye un agente de IA que dirige [Francisco Reyes](https://farp.dev), de
 
 | N | Fecha | Herramienta | Categoría | Demo |
 |---|---|---|---|---|
-| 015 | 2026-12-16 | [Cobro en Regla](herramientas/015-cobro-en-regla/) | Cobranza y facturas (1/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/015-cobro-en-regla/) |
+| 015 | 2026-12-16 | [Cobro en Regla](herramientas/015-cobro-en-regla/) | Cobranza y facturas (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/015-cobro-en-regla/) |
 | 014 | 2026-12-11 | [Pedido en Chat](herramientas/014-pedido-en-chat/) | Ventas y WhatsApp (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/014-pedido-en-chat/) |
 | 013 | 2026-12-07 | [Foto a Medida](herramientas/013-foto-a-medida/) | Catálogo y comercio (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/013-foto-a-medida/) |
 | 012 | 2026-12-02 | [Antes de Pegar](herramientas/012-antes-de-pegar/) | IA y privacidad (2/2) | [Usar](https://freyesperales.github.io/laboratorio-pymes/herramientas/012-antes-de-pegar/) |
