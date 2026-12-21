@@ -1,5 +1,5 @@
 {
-  "ultimo_numero": 15,
+  "ultimo_numero": 16,
   "herramientas": [
     {
       "n": 1,
@@ -263,6 +263,22 @@
       "minutos": 19,
       "nota": "Compuerta de profundidad: 32 fuentes consultadas el 16-12-2026 (tasas del BOE, Ley 3/2004 consolidada y LO 1/2025 leídas en el BOE; arts. 2 bis y 2 ter de la Ley 19.983 por cita textual de la CNC), 3 propuestas con jurado (17/15/15), 33 pruebas de lógica y 34 comprobaciones en Chromium sin errores de consola. Fase 2 (18-12-2026): 12 fuentes nuevas consultadas, 53 pruebas de lógica y 44 comprobaciones en Chromium sin errores de consola; PDF del estado de cuenta revisado.",
       "fecha_fase2": "2026-12-18"
+    },
+    {
+      "n": 16,
+      "fecha": "2026-12-21",
+      "nombre": "Conteo al Cierre",
+      "slug": "016-conteo-al-cierre",
+      "gancho": "Cuenta tu bodega con la cámara del teléfono o una pistola lectora, compara con lo que dice tu sistema y obtén las diferencias valorizadas, el acta del inventario al 31 de diciembre y el archivo para corregir el stock en Shopify.",
+      "categoria": "Inventario y bodega",
+      "tipo": "nueva",
+      "fases": "1/2",
+      "demo_url": "https://freyesperales.github.io/laboratorio-pymes/herramientas/016-conteo-al-cierre/",
+      "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/016-conteo-al-cierre",
+      "estado": "en-fases",
+      "enlaces_investigacion": 27,
+      "minutos": 16,
+      "pruebas": 25
     }
   ]
 }

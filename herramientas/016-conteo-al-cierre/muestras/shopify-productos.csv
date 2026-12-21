@@ -1,0 +1,5 @@
+Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Option3 Name,Option3 Value,Variant SKU,Variant Grams,Variant Inventory Tracker,Variant Inventory Qty,Variant Inventory Policy,Variant Fulfillment Service,Variant Price,Variant Compare At Price,Variant Requires Shipping,Variant Taxable,Variant Barcode,Image Src,Image Position,Image Alt Text,Gift Card,Variant Image,Variant Weight Unit,Cost per item,Status
+gorro-lana,Gorro de lana,<p>Gorro tejido</p>,Mi tienda,,Accesorios,invierno,true,Talla,M,Color,Azul,,,GOR-AZ-M,120,shopify,12,deny,manual,12990,,true,true,'7801234500020,https://cdn.example/gorro.jpg,1,,false,,kg,4500,active
+gorro-lana,,,,,,,,,L,,Azul,,,GOR-AZ-L,120,shopify,7,deny,manual,12990,,true,true,7801234500013,,,,,,kg,4500,
+gorro-lana,,,,,,,,,,,,,,,,,,,,,,,,,https://cdn.example/gorro-2.jpg,2,,,,,,
+bufanda,Bufanda,<p>Bufanda</p>,Mi tienda,,Accesorios,,true,Title,Default Title,,,,,BUF-01,200,shopify,3,deny,manual,9990,,true,true,7801234500037,,,,false,,kg,"3.200",active

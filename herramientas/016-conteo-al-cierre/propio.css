@@ -1,0 +1,39 @@
+/* Conteo al Cierre: ajustes sobre la base común del laboratorio */
+:root{--acento:#7a4100}
+.escaner{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:760px){.escaner{grid-template-columns:1fr 1fr 1.2fr}}
+.lector{display:flex;gap:8px;margin-top:12px}
+.lector input{font-size:1.25rem;font-family:ui-monospace,Consolas,monospace;min-height:56px;flex:1}
+.lector .b{min-height:56px}
+.ultima{border:2px solid var(--borde);border-radius:14px;padding:14px;margin-top:12px;background:#fbfcfa;min-height:96px}
+.ultima.bien{border-color:#9ccfae;background:#eef8f1}
+.ultima.ojo{border-color:#e2c26a;background:#fff8e6}
+.ultima.mal{border-color:#e3a09b;background:#fdecea}
+.ultima .grande{font-size:2.4rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:var(--acento)}
+.ultima .nom{font-size:1.1rem;font-weight:700;margin:4px 0}
+.camara{margin-top:12px;border-radius:14px;overflow:hidden;background:#111;position:relative;max-width:520px}
+.camara video{display:block;width:100%;max-height:320px;object-fit:cover}
+.camara .mira{position:absolute;left:10%;right:10%;top:42%;height:16%;border:3px solid rgba(255,255,255,.85);border-radius:10px;pointer-events:none}
+.lect td .b{min-height:32px;padding:2px 10px}
+.t-ok{color:var(--ok)}.t-falta{color:var(--mal)}.t-sobra{color:var(--azul)}.t-pendiente{color:var(--suave)}.t-nuevo{color:#5b3f90}
+tr.e-falta td:first-child{box-shadow:inset 4px 0 var(--mal)}tr.e-sobra td:first-child{box-shadow:inset 4px 0 var(--azul)}tr.e-nuevo td:first-child{box-shadow:inset 4px 0 #6b4fa0}
+td.neg{color:var(--mal);font-weight:700}td.pos{color:var(--azul);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{font:inherit;cursor:pointer;border:1px solid var(--borde);background:#fff;border-radius:999px;padding:6px 12px;min-height:40px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--acento);color:#fff;border-color:var(--acento)}
+.form{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:700px){.form{grid-template-columns:repeat(3,1fr)}.form .ancho{grid-column:1/-1}}
+.check{display:flex;gap:8px;align-items:center;font-weight:400}.check input{width:auto;min-height:0}
+.fuente{font-size:.82rem;color:var(--suave)}
+.guia-txt p,.guia-txt li{max-width:760px}.guia-txt h3{margin-top:18px}
+.doc{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:18px;margin-top:10px;color:#111}
+@media print{
+  body.imprimiendo .cont>*:not(#impresion){display:none!important}
+  body.imprimiendo #impresion{display:block!important;border:0;padding:0;margin:0}
+  body.imprimiendo #impresion .noimp{display:none!important}
+  body.imprimiendo .doc{border:0;padding:0}
+  body.imprimiendo .firmas{display:flex!important;gap:40px;margin-top:70px}
+  body.imprimiendo .firmas span{flex:1;border-top:1px solid #000;padding-top:6px;text-align:center;font-size:.85rem}
+}
+.doc .firmas{display:flex;gap:24px;margin-top:40px}.doc .firmas span{flex:1;border-top:1px solid #000;padding-top:6px;text-align:center;font-size:.8rem}
+.barra.avance{background:#e3e7e1;min-width:0}

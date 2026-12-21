@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conteo al Cierre · inventario de fin de año con la cámara del teléfono</title>
+<meta name="description" content="Plataforma gratuita para pymes: importa el stock de tu sistema o de Shopify, cuenta tu bodega por ubicación con la cámara del teléfono, una pistola lectora o el teclado, y obtén las diferencias valorizadas al costo, el acta del inventario al 31 de diciembre y el archivo para corregir el stock en Shopify. En español, sin registro y sin subir tus datos a ningún servidor.">
+<meta name="theme-color" content="#7a4100">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="propio.css">
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<div class="cont">
+<header>
+  <h1>Conteo al Cierre</h1>
+  <p>En Chile el SII pide, como regla general, determinar las existencias <b>al 31 de diciembre</b>, y en España las existencias de cierre cambian el resultado del año. Casi todas las pymes lo hacen con papel y una planilla, y después nadie cuadra. <b>Importa lo que dice tu sistema, cuenta con la cámara del teléfono o una pistola lectora</b> y Conteo al Cierre te dice qué falta, qué sobra y cuánto vale, con el acta lista para tu contador.</p>
+  <span class="priv">🔒 Tus productos y tus conteos se guardan en este navegador: no se suben a ningún servidor</span>
+  <ol class="guia" aria-label="Cómo funciona">
+    <li><span class="paso-n">1</span><b>Importa tu stock.</b> La planilla de tu sistema (código, producto, costo, stock) o el inventario exportado desde Shopify. También puedes contar a ciegas, sin lista.</li>
+    <li><span class="paso-n">2</span><b>Cuenta por ubicación.</b> Elige «Bodega» o «Sala», escanea con la cámara, con una pistola lectora o escribe el código. «5*código» suma cinco de una vez.</li>
+    <li><span class="paso-n">3</span><b>Revisa las diferencias.</b> Faltantes y sobrantes valorizados al costo, códigos que no reconoce y lo que queda por contar.</li>
+    <li><span class="paso-n">4</span><b>Cierra.</b> Imprime el acta firmada, descarga la planilla para tu contador y el archivo para corregir el stock en Shopify.</li>
+  </ol>
+</header>
+
+<ol class="pasos" id="tabs" role="tablist" aria-label="Secciones"></ol>
+
+<main id="principal">
+<section id="v-contar" class="caja" role="tabpanel" aria-labelledby="t-contar"></section>
+<section id="v-diferencias" class="caja" role="tabpanel" aria-labelledby="t-diferencias" hidden></section>
+<section id="v-productos" class="caja" role="tabpanel" aria-labelledby="t-productos" hidden></section>
+<section id="v-importar" class="caja" role="tabpanel" aria-labelledby="t-importar" hidden></section>
+<section id="v-cierre" class="caja" role="tabpanel" aria-labelledby="t-cierre" hidden></section>
+<section id="v-guia" class="caja" role="tabpanel" aria-labelledby="t-guia" hidden></section>
+</main>
+
+<section id="impresion" class="caja" hidden aria-label="Acta para imprimir"></section>
+
+<div id="msg" role="status" aria-live="polite"></div>
+
+<section class="caja noimp" id="datos">
+  <h2>Tus datos: respaldo y traslado</h2>
+  <p class="sub">Tus productos y lecturas viven en este navegador. Descarga un respaldo al terminar cada ubicación, o para seguir en otro equipo.</p>
+  <div class="acc">
+    <button class="b prim" id="ejemplo" type="button">Probar con un ejemplo</button>
+    <button class="b" id="exp-json" type="button">Exportar respaldo (JSON)</button>
+    <label class="b archivo">Importar respaldo<input type="file" id="imp-json" accept=".json,application/json"></label>
+    <button class="b" id="exp-lect" type="button">Lecturas (CSV)</button>
+    <button class="b" id="borrar" type="button">Borrar todo</button>
+  </div>
+</section>
+
+<footer>
+  <p>Plataforma gratuita del Laboratorio Pymes de LAURA · <a href="https://laura.lat">laura.lat</a> · <a href="https://farp.dev">farp.dev</a> · <a href="https://wa.me/56999968482">¿Quieres conectar tu inventario con tu tienda y tu facturación? Escríbenos</a></p>
+  <p>🔒 Tus datos no salen de tu navegador. La cámara se usa solo para leer códigos en tu equipo: no se graba ni se envía ninguna imagen. Conteo al Cierre organiza y calcula: <b>no es asesoría contable ni tributaria</b>. Revisa el cierre con tu contador o tu gestoría. Código abierto (MIT) en <a href="https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/016-conteo-al-cierre">GitHub</a>.</p>
+</footer>
+</div>
+<script src="logica.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
