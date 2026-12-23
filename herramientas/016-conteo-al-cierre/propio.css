@@ -37,3 +37,14 @@ td.neg{color:var(--mal);font-weight:700}td.pos{color:var(--azul);font-weight:700
 }
 .doc .firmas{display:flex;gap:24px;margin-top:40px}.doc .firmas span{flex:1;border-top:1px solid #000;padding-top:6px;text-align:center;font-size:.8rem}
 .barra.avance{background:#e3e7e1;min-width:0}
+/* Fase 2 */
+.duo{display:grid;gap:12px}
+@media(min-width:760px){.duo{grid-template-columns:1fr 1fr}}
+.duo h3{margin-top:0}
+.doble,.recu{margin-top:10px}
+.recu{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.recu-in{display:flex;gap:8px}.recu-in input{width:130px;font-size:1.1rem}
+.ubic{margin:16px 0 0}
+.acc.junto{margin-top:6px}
+.form .alfinal{align-self:end}
+#r-quien{max-width:420px;margin-top:12px}

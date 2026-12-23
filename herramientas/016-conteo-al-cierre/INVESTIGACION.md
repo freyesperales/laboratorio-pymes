@@ -82,3 +82,62 @@ Sin verificar (no se usó como base): convalidación del RDL 43/2026 en el Congr
 ## Plan de fases
 1. **Fase 1 (esta corrida):** importar stock (planilla propia, inventario y productos de Shopify), contar por ubicación con teclado, pistola o cámara, multiplicadores, deshacer y corregir, códigos desconocidos y mal leídos, diferencias valorizadas, acta imprimible, CSV para el contador y CSV de Shopify, respaldo, sin conexión.
 2. **Fase 2:** conteo en equipo (fusionar los respaldos de varios teléfonos y detectar dobles conteos), segundo conteo ciego de las diferencias caras, reconstrucción del saldo al 31-12 cuando se cuenta en enero (entradas y salidas entre fechas), mermas con motivo y respaldo, y valorización a menor valor entre costo y valor neto realizable.
+
+---
+
+## Corrida de continuación · fase 2 (23-12-2026)
+
+Dos exploradores en paralelo: uno para las normas y el método de conteo que usa la fase 2, otro para tendencias (alimenta `PROPUESTAS.md`) y competencia. Todas las fuentes se consultaron el 23-12-2026. Las dos reglas que la interfaz cita con plazo o condición (aviso de 48 horas en Chile y art. 99.Dos de la Ley del IVA en España) se comprobaron una segunda vez en el texto oficial.
+
+### Normas y método
+| # | Fuente | Fecha de la fuente | Qué aporta |
+|---|---|---|---|
+| 1 | [SII: Circular 3 de 1992](https://www.sii.cl/documentos/circulares/1992/circu03.htm) | 13-01-1992 | Un faltante sin justificar se trata como retiro; se justifica con inventario permanente, denuncia, liquidación del seguro o mermas reconocidas |
+| 2 | [SII: Circular 31 de 2026](https://www.sii.cl/normativa_legislacion/circulares/2026/circu31.pdf) | 28-07-2026 | Punto 8: declara plenamente vigente la Circular 3; aviso en 48 horas por caso fortuito o fuerza mayor. Leída directamente |
+| 3 | [SII: Oficio 1146](https://www.sii.cl/normativa_legislacion/jurisprudencia_administrativa/ley_impuesto_ventas/2015/ja1146.htm) | 27-04-2015 | Los medios de prueba no son acumulativos, pero la anotación necesita respaldo. Por eso cada merma tiene campo de respaldo |
+| 4 | [SII Valdivia: Ord. 77321359469](https://www.sii.cl/documentos/normativa_ddrr/2021/los_rios/ordinario77321359469_63708.pdf) | 08-09-2021 | Criterio regional sobre obsoletos destruidos. Por eso se separa «está en la bodega» de «ya no está» |
+| 5 | [SII: Circular 53 de 2020](https://www.sii.cl/normativa_legislacion/circulares/2020/circu53.pdf) | 10-08-2020 | Donación de bienes aptos pero invendibles: institución inscrita y certificado |
+| 6 | [BCN: Ley de la Renta](https://www.bcn.cl/leychile/navegar?idNorma=6368) | vigente desde 01-11-2026 | Arts. 30 y 41 N° 3: costo y costo de reposición. Por eso el valor al costo va aparte de las rebajas |
+| 7 | [SII: Oficio 1319](https://www.sii.cl/pagina/jurisprudencia/adminis/1998/renta/renta1319.htm) | 18-05-1998 | El SII no puede autorizar otros métodos de costeo |
+| 8 | [SII: Circular 62 de 2020](https://www.sii.cl/normativa_legislacion/circulares/2020/circu62.pdf) | 2020 | Diferencias por régimen: Pro Pyme no aplica la corrección del art. 41; el transparente está liberado de practicar inventarios |
+| 9 | [NIIF para las PYMES, 3.ª edición (copia de un tercero)](https://incp.org.co/wp-content/uploads/2025/09/NIIF-para-Pymes-%E2%80%93-Tercera-edicion.pdf) | 2025 | Menor entre costo y precio de venta menos gastos de venta, partida por partida |
+| 10 | [SII: Resolución 985 de 1975, en la Circular 130](https://www.sii.cl/documentos/circulares/1975/circu130a.htm) | 24-09-1975 | Registro de existencias: fecha, documento, entradas, salidas y saldo |
+| 11 | [SII: pregunta frecuente](https://www.sii.cl/preguntas_frecuentes/inf_general/001_023_1563.htm) | 24-04-2024 | Regla general del 31 de diciembre |
+| 12 | [BOE: PGC de pymes](https://www.boe.es/buscar/act.php?id=BOE-A-2007-19966) | consolidado | NRV 12.ª: rebaja a valor neto realizable, reversión y excepción de materias primas |
+| 13 | [BOE: Ley 27/2014](https://www.boe.es/buscar/act.php?id=BOE-A-2014-12328) | consolidada | El art. 13.2 no nombra las existencias entre los deterioros no deducibles. La deducibilidad es inferencia: no se afirma en la interfaz |
+| 14 | [BOE: Código de Comercio](https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627) | consolidado | Art. 28: inventario de cierre en el libro de Inventarios y Cuentas anuales |
+| 15 | [BOE: Ley de Sociedades de Capital](https://www.boe.es/buscar/act.php?id=BOE-A-2010-10544) | consolidada | Art. 253: cuentas formuladas en tres meses |
+| 16 | [BOE: Ley del IVA](https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740) | consolidada | Art. 99.Dos: no se rectifica la deducción si la pérdida no es imputable y está justificada. Leído directamente |
+| 17 | [ICAC: NIA-ES 501](https://www.icac.gob.es/sites/default/files/documentos-listado/normas-tecnicas-auditoria/501_Evidencia_de_auditoria_-_Consideraciones_especificas_para_determinadas_areas_hasta_2024.01.01.pdf) | 15-10-2013 (puede haber versión posterior) | Contar en otra fecha es válido si se comprueban los movimientos; corte de documentos |
+| 18 | [GAO-02-447G](https://www.govinfo.gov/content/pkg/GAOREPORTS-GAO-02-447G/html/GAOREPORTS-GAO-02-447G.htm) | marzo de 2002 | Conteo ciego y segundo conteo por otra persona |
+| 19 | [Shopify: exportar pedidos](https://help.shopify.com/en/manual/fulfillment/managing-orders/exporting-orders) | sin fecha | Columnas del CSV de pedidos: despacho por línea, anulación y reembolso. Base del importador de ventas |
+
+### Competencia en conteo
+| # | Fuente | Qué aporta |
+|---|---|---|
+| 20 | [Shopify: transición desde Stocky](https://help.shopify.com/en/manual/products/inventory/transitioning-from-stocky) | Stocky cerró el 31-08-2026 |
+| 21 | [Shopify: conteos en el panel](https://changelog.shopify.com/posts/create-manage-and-review-stock-counts-in-shopify-admin) (20-10-2026) | Registra quién contó y pide aprobación; no menciona segundo conteo ciego |
+| 22 | [Sortly: conteos](https://help.sortly.com/hc/en-us/articles/41121062802203-Stock-Counts) | Equipo en tiempo real en planes de pago |
+| 23 | [CodeREADr: conteo ciego](https://www.codereadr.com/blog/blind-count-catch-inventory-count-errors-before-you-leave-the-shelf/) (03-12-2026) | Tiene conteo ciego; recuenta la misma persona |
+| 24 | [Scandit](https://docs.scandit.com/sdks/android/matrixscan-count/advanced/) | Componente para desarrolladores |
+
+### Tendencias
+| # | Fuente | Fecha | Qué aporta |
+|---|---|---|---|
+| 25 | [MITECO: registro de envases](https://www.miteco.gob.es/en/calidad-y-evaluacion-ambiental/temas/prevencion-y-gestion-residuos/registro-productores-producto/registro-productores-producto-seccion-envases.html) | sin fecha | Declaración de 2026 del 02-01 al 31-03-2027 |
+| 26 | [Envasify](https://envasify.com/articulos/declarar-envases-woocommerce/) | 17-12-2026 | Quién declara las cajas de envío (fuente comercial) |
+| 27 | [Shopify: script tags](https://shopify.dev/changelog/posts/online-store-script-tags-deprecation) | sin fecha visible | Dejan de cargarse el 01-03-2027 |
+| 28 | [Shopify: tokens](https://shopify.dev/changelog/posts/migrate-to-expiring-offline-access-tokens-before-january-2027) | 27-10-2026 | Las apps públicas sin migrar fallan el 01-04-2027 |
+| 29 | [Calcu.mx: IVA del 7 % en RESICO](https://calcu.mx/resico/iva-7-por-ciento) | 24-11-2026 | Opcional e irreversible durante el ejercicio |
+| 30 | [Alegra: reforma fiscal 2027 en México](https://blog.alegra.com/mexico/reforma-fiscal-2027/) | 09-12-2026 | Faltaban las reglas del SAT |
+| 31 | [PymesMagazine: convalidación](https://pymesmagazine.es/actualidad/el-congreso-confirma-las-medidas-fiscales-para-autonomos-y-el-aplazamiento-de-verifactu-hasta-octubre-de-2028/) | sin fecha visible | El RDL 43/2026 se convalidó el 22-12-2026. Prensa: el acuerdo no se vio en el BOE |
+| 32 | [Von Marttens: leyes 2027 en Chile](https://vonmarttens.cl/leyes-2027-chile-emprendimientos/) | 17-12-2026 | Calendario chileno: nada nuevo para el primer trimestre |
+| 33 | [Hacker News: herramientas de IA en el navegador](https://news.ycombinator.com/item?id=50766754) | 04-12-2026 | Un comentario critica «no uploads» como frase genérica: hay que mostrar la diferencia, no solo la privacidad |
+
+**Total: 33 enlaces abiertos en esta corrida.** Los exploradores leyeron con un extractor que entrega resúmenes, no siempre el texto íntegro; las fuentes 2, 16, 19 y 31 se consultaron además aparte.
+
+**¿Cambia el plan?** Se mantiene, con cuatro ajustes: (a) el valor al costo y el valor con rebajas van en columnas separadas, porque en Chile la rebaja a valor neto realizable es contable; (b) el aviso de 48 horas se explica solo para caso fortuito o fuerza mayor, no para cualquier merma; (c) cada merma dice si la mercadería está en la bodega o ya no está, y pide respaldo; (d) el acta guarda el último documento de entrada y de salida.
+
+**Sin verificar (no se afirma en la interfaz):** un pronunciamiento del SII que rechace la rebaja a valor neto realizable; un plazo de aviso previo para la destrucción voluntaria; si la Resolución 985 mantiene hoy sus umbrales; la adopción en Chile de la tercera edición de NIIF para las PYMES. Conviene que un contador de cada país revise los textos.
+
+**Ideas nuevas para `PROPUESTAS.md`** (sin jurado, por ser continuación): Envases al Peso, ¿Siete o Dieciséis? y Tienda sin Sustos.

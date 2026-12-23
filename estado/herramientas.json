@@ -272,13 +272,15 @@
       "gancho": "Cuenta tu bodega con la cámara del teléfono o una pistola lectora, compara con lo que dice tu sistema y obtén las diferencias valorizadas, el acta del inventario al 31 de diciembre y el archivo para corregir el stock en Shopify.",
       "categoria": "Inventario y bodega",
       "tipo": "nueva",
-      "fases": "1/2",
+      "fases": "2/2",
       "demo_url": "https://freyesperales.github.io/laboratorio-pymes/herramientas/016-conteo-al-cierre/",
       "repo_url": "https://github.com/freyesperales/laboratorio-pymes/tree/main/herramientas/016-conteo-al-cierre",
-      "estado": "en-fases",
-      "enlaces_investigacion": 27,
+      "estado": "publicada",
+      "enlaces_investigacion": 59,
       "minutos": 16,
-      "pruebas": 25
+      "pruebas": 48,
+      "fecha_fase2": "2026-12-23",
+      "nota": "Fase 2 (23-12-2026): 33 fuentes consultadas, 48 pruebas de lógica y 60 comprobaciones en Chromium sin errores de consola, con dos teléfonos simulados que intercambian archivos. Falta que un contador revise los textos normativos."
     }
   ]
 }

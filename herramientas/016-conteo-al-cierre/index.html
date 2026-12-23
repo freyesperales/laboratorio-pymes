@@ -20,8 +20,8 @@
   <ol class="guia" aria-label="Cómo funciona">
     <li><span class="paso-n">1</span><b>Importa tu stock.</b> La planilla de tu sistema (código, producto, costo, stock) o el inventario exportado desde Shopify. También puedes contar a ciegas, sin lista.</li>
     <li><span class="paso-n">2</span><b>Cuenta por ubicación.</b> Elige «Bodega» o «Sala», escanea con la cámara, con una pistola lectora o escribe el código. «5*código» suma cinco de una vez.</li>
-    <li><span class="paso-n">3</span><b>Revisa las diferencias.</b> Faltantes y sobrantes valorizados al costo, códigos que no reconoce y lo que queda por contar.</li>
-    <li><span class="paso-n">4</span><b>Cierra.</b> Imprime el acta firmada, descarga la planilla para tu contador y el archivo para corregir el stock en Shopify.</li>
+    <li><span class="paso-n">3</span><b>Revisa las diferencias.</b> Faltantes y sobrantes valorizados al costo, códigos que no reconoce y lo que queda por contar. Suma los conteos de tu equipo y pide un segundo conteo a ciegas de lo más caro.</li>
+    <li><span class="paso-n">4</span><b>Cierra.</b> ¿Contaste en enero? Reconstruye el saldo al 31 de diciembre, anota las mermas, imprime el acta firmada, descarga la planilla para tu contador y el archivo para corregir el stock en Shopify.</li>
   </ol>
 </header>
 
@@ -30,8 +30,11 @@
 <main id="principal">
 <section id="v-contar" class="caja" role="tabpanel" aria-labelledby="t-contar"></section>
 <section id="v-diferencias" class="caja" role="tabpanel" aria-labelledby="t-diferencias" hidden></section>
+<section id="v-equipo" class="caja" role="tabpanel" aria-labelledby="t-equipo" hidden></section>
+<section id="v-recuento" class="caja" role="tabpanel" aria-labelledby="t-recuento" hidden></section>
 <section id="v-productos" class="caja" role="tabpanel" aria-labelledby="t-productos" hidden></section>
 <section id="v-importar" class="caja" role="tabpanel" aria-labelledby="t-importar" hidden></section>
+<section id="v-ajustes" class="caja" role="tabpanel" aria-labelledby="t-ajustes" hidden></section>
 <section id="v-cierre" class="caja" role="tabpanel" aria-labelledby="t-cierre" hidden></section>
 <section id="v-guia" class="caja" role="tabpanel" aria-labelledby="t-guia" hidden></section>
 </main>
@@ -42,7 +45,7 @@
 
 <section class="caja noimp" id="datos">
   <h2>Tus datos: respaldo y traslado</h2>
-  <p class="sub">Tus productos y lecturas viven en este navegador. Descarga un respaldo al terminar cada ubicación, o para seguir en otro equipo.</p>
+  <p class="sub">Tus productos y lecturas viven en este navegador. Descarga un respaldo al terminar cada ubicación, para seguir en otro equipo o para enviárselo a quien coordina el conteo.</p>
   <div class="acc">
     <button class="b prim" id="ejemplo" type="button">Probar con un ejemplo</button>
     <button class="b" id="exp-json" type="button">Exportar respaldo (JSON)</button>

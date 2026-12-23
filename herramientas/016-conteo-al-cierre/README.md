@@ -16,7 +16,7 @@ Entre el 26 de diciembre y la primera semana de enero, miles de pymes cuentan su
 - En **España**, las existencias de cierre se valoran a precio de adquisición o coste de producción y cambian el resultado del año ([resumen de un despacho, 14-11-2026](https://sorianomolina.es/inventario-cierre-existencias-sociedad-2026/)).
 - Shopify acaba de agregar conteos de inventario por ubicación a su plataforma ([changelog, 18-12-2026](https://shopify.dev/changelog)) y su CSV de inventario permite corregir el stock en bloque ([ayuda de Shopify](https://help.shopify.com/en/manual/products/inventory/setup/inventory-csv)).
 
-Toda la investigación, con 27 fuentes, está en [INVESTIGACION.md](INVESTIGACION.md).
+Toda la investigación, con 59 fuentes entre las dos fases, está en [INVESTIGACION.md](INVESTIGACION.md).
 
 ## Cómo se usa
 
@@ -31,6 +31,25 @@ Toda la investigación, con 27 fuentes, está en [INVESTIGACION.md](INVESTIGACIO
 5. **Cierra** en «Cierre y acta»: marca el conteo como terminado (lo que no se contó cuenta como faltante), imprime o guarda en PDF el acta para firmar, descarga la planilla para tu contador y, si vendes en Shopify, el archivo para dejar el stock igual a lo contado.
 
 ![Acta de toma de inventario con firmas](captura-acta.png)
+
+## Contar en equipo
+
+1. En «Equipo», descarga el archivo para el equipo y envíalo a cada persona. Lleva los productos, pero no los costos ni los precios. A ciegas tampoco lleva el stock del sistema.
+2. Cada persona lo carga en su teléfono con «Importar respaldo», escribe su nombre, cuenta y te devuelve su respaldo.
+3. Súmalos en «Equipo». Cada lectura tiene un identificador propio: sumar dos veces el mismo archivo no duplica nada, y las correcciones posteriores se respetan.
+4. Si dos personas contaron el mismo producto en la misma ubicación, te avisa y eliges con cuál quedarte.
+
+![Doble conteo detectado al sumar el archivo de otro teléfono](captura-equipo.png)
+
+## Segundo conteo a ciegas
+
+Propone volver a contar los productos que concentran el 80 % del valor en diferencia. Otra persona los cuenta sin ver el primer resultado ni el sistema. Si coincide con uno de los dos, queda resuelto; si no, decide el responsable.
+
+## Contaste en enero: el saldo al 31 de diciembre
+
+Importa las compras y ventas entre el cierre y el conteo (planilla o exportación de pedidos de Shopify). El saldo al cierre es lo contado, menos lo que entró y más lo que salió. También puedes anotar mermas con motivo y respaldo, y rebajar los productos que se venderán bajo el costo.
+
+![Ajustes al cierre](captura-ajustes.png)
 
 ## El archivo para Shopify
 
@@ -61,19 +80,22 @@ Comercios, ferreterías, minimarkets, librerías, tiendas de ropa, distribuidora
 ## Fases
 
 - [x] **Fase 1 (21-12-2026):** importación (planilla, inventario y productos de Shopify, combinar costos), conteo por ubicación con teclado, pistola o cámara, multiplicadores, deshacer y corregir, códigos desconocidos y mal leídos, diferencias valorizadas, acta imprimible, CSV para el contador, CSV de Shopify, lecturas en CSV, respaldo JSON y funcionamiento sin conexión.
-- [ ] **Fase 2:** conteo en equipo (fusionar los respaldos de varios teléfonos y detectar dobles conteos), segundo conteo ciego de las diferencias caras, reconstrucción del saldo al 31-12 cuando se cuenta en enero, mermas con motivo y valorización a menor valor entre costo y valor neto realizable.
+- [x] **Fase 2 (23-12-2026):** conteo en equipo (fusionar los respaldos de varios teléfonos y detectar dobles conteos), segundo conteo ciego de las diferencias caras, reconstrucción del saldo al 31-12 cuando se cuenta en enero, mermas con motivo y valorización a menor valor entre costo y valor neto realizable.
 
 ## Pruebas
 
 ```
-node pruebas.mjs              # 25 pruebas de la lógica (Node, sin dependencias)
-python pruebas-navegador.py   # 33 comprobaciones en Chromium real con Playwright
+node pruebas.mjs              # 48 pruebas de la lógica (Node, sin dependencias)
+python pruebas-navegador.py   # 60 comprobaciones en Chromium real con Playwright
 ```
 
 ## Limitaciones honestas
 
 - La lectura con cámara usa `BarcodeDetector`, una API experimental: funciona en Chrome y Edge para Android y en algunos equipos de escritorio, no en Safari ni Firefox. La pistola lectora y el teclado funcionan en todos.
-- Por ahora cada teléfono guarda su propio conteo. Si cuentan varias personas, la fusión llega en la fase 2.
+- Los teléfonos no se sincronizan en vivo: cada persona envía su archivo y el responsable los suma.
+- El conteo ciego depende de la honestidad del equipo: quien coordina sí ve el sistema en su equipo.
+- Del archivo de pedidos de Shopify se restan las líneas despachadas completas, con la fecha de despacho del pedido. Los reembolsos se avisan, pero la mercadería devuelta se agrega a mano. El formato se probó con archivos armados según la ayuda de Shopify, no con una exportación real.
+- La rebaja a valor neto realizable es contable. En Chile puede no servir para la declaración de renta: por eso el valor al costo aparece aparte.
 - Valoriza con el costo que importes. Si tu sistema usa costo promedio, exporta ese costo.
 - No reemplaza a tu contador ni a tu gestoría: calcula y ordena, no asesora.
 - El archivo de Shopify sigue el formato publicado en su ayuda al 21-12-2026. Pruébalo primero con pocos productos.
